@@ -241,9 +241,14 @@ struct SourceView: View {
             guard let textView = await Self.textViewWhenReady(in: box, length: expectedLength) else { return }
             textView.isAutomaticQuoteSubstitutionEnabled = false
             textView.isAutomaticDashSubstitutionEnabled = false
-            if let menu = AppDelegate.shared?.sourceContextMenu(base: textView.menu ?? NSTextView.defaultMenu) {
-                textView.menu = menu
-            }
+            Self.installContextMenu(on: textView)
+        }
+    }
+
+    /// Gives `textView` the app's Source view menu, built on the one it has.
+    static func installContextMenu(on textView: NSTextView) {
+        if let menu = AppDelegate.shared?.sourceContextMenu(base: textView.menu ?? NSTextView.defaultMenu) {
+            textView.menu = menu
         }
     }
 

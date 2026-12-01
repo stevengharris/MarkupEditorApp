@@ -57,9 +57,7 @@ export class MermaidView extends MU.CodeView {
         this.diagramContainer.addEventListener('mousedown', (e) => {
             if (e.button > 0 || e.ctrlKey) return // a click for the context menu
             e.preventDefault()
-            const pos = this.getPos()
-            if (pos === undefined) return
-                this.view.dispatch(this.view.state.tr.setSelection(Selection.near(this.view.state.doc.resolve(pos + 1))))
+            this.selectRenderedBlock()
                 })
         
         this.sourceTab = this.buildModeTab('Source', 'source', () => this.setMode(true))
@@ -72,6 +70,16 @@ export class MermaidView extends MU.CodeView {
         this.setMode(false)
     }
     
+    // Selects the block while something stands in for its source, and says whether it did. A click there
+    // uses this, as does a host showing a context menu for it.
+    selectRenderedBlock() {
+        if (this.mode !== 'diagram') return false
+        const pos = this.getPos()
+        if (pos === undefined) return false
+        this.view.dispatch(this.view.state.tr.setSelection(Selection.near(this.view.state.doc.resolve(pos + 1))))
+        return true
+    }
+
     update(node) {
         const handled = super.update(node) // syncs language class + Language tab label
         if (!handled) return false

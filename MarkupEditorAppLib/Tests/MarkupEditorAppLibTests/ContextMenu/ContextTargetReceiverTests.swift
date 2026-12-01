@@ -7,8 +7,8 @@ import WebKit
 @Suite
 struct ContextTargetReceiverTests {
 
-    private let message = #"{"link":"https://example.com","image":false,"table":true,"suggestion":false,"selection":true}"#
-    private let target = ContextTarget(link: "https://example.com", image: false, table: true, suggestion: false, selection: true)
+    private let message = #"{"area":"document","link":"https://example.com","image":false,"table":true,"suggestion":false,"selection":true}"#
+    private let target = ContextTarget(area: .document, link: "https://example.com", image: false, table: true, suggestion: false, selection: true)
     private let now = Date(timeIntervalSinceReferenceDate: 1000)
 
     @Test("A report is handed over once")
@@ -32,8 +32,10 @@ struct ContextTargetReceiverTests {
     @Test("A null link decodes as no link")
     func noLink() {
         let receiver = ContextTargetReceiver()
-        receiver.record(#"{"link":null,"image":true,"table":false,"suggestion":false,"selection":true}"#, at: now)
-        #expect(receiver.take(at: now)?.link == nil)
+        receiver.record(#"{"area":"rendered","link":null,"image":true,"table":false,"suggestion":false,"selection":true}"#, at: now)
+        let target = receiver.take(at: now)
+        #expect(target?.link == nil)
+        #expect(target?.area == .rendered)
     }
 
     @Test("A report left from an earlier click is not used")

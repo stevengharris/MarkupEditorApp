@@ -81,6 +81,25 @@ struct ContextMenuLayoutTests {
         #expect(titles(menu) == ["Copy Subject"])
     }
 
+    private func inspectable() -> [NSMenuItem] {
+        [item("Cut", identifier: "forwardContextMenuAction:"), item("Paste", identifier: "WKMenuItemIdentifierPaste"),
+         .separator(), item("Inspect Element", identifier: "WKMenuItemIdentifierInspectElement")]
+    }
+
+    @Test("A text field keeps the menu WebKit made", arguments: [true, false])
+    func restrict(includesInspector: Bool) {
+        let menu = menu(inspectable())
+        ContextMenuLayout.restrictInspector(in: menu, includesInspector: includesInspector)
+        #expect(titles(menu) == (includesInspector ? ["Cut", "Paste", "-", "Inspect Element"] : ["Cut", "Paste"]))
+    }
+
+    @Test("Clearing leaves only Inspect Element, when asked for", arguments: [true, false])
+    func clear(includesInspector: Bool) {
+        let menu = menu(inspectable())
+        ContextMenuLayout.clear(menu, includesInspector: includesInspector)
+        #expect(titles(menu) == (includesInspector ? ["Inspect Element"] : []))
+    }
+
     @Test("Inspect Element is kept only when asked for", arguments: [true, false])
     func inspector(includes: Bool) {
         let menu = menu([item("Inspect Element", identifier: "WKMenuItemIdentifierInspectElement")])

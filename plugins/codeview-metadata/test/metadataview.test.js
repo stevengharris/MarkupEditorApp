@@ -416,3 +416,35 @@ describe('a click that opens the context menu', () => {
     teardown()
   })
 })
+
+describe('selectRenderedBlock', () => {
+  function mounted() {
+    const { view, teardown } = mountView(metadataDoc())
+    view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
+    return { view, teardown, instance: view.nodeDOM(0).codeView }
+  }
+
+  it('selects the whole block while the table shows', () => {
+    const { view, teardown, instance } = mounted()
+
+    expect(instance.selectRenderedBlock()).toBe(true)
+
+    expect(view.state.selection).toBeInstanceOf(NodeSelection)
+    expect(view.state.selection.from).toBe(0)
+    teardown()
+  })
+
+  it.each([
+    ['while Source shows', (instance) => instance.setMode(false)],
+    ['once the block is no longer first', (instance) => instance.forcePlainOnly()]
+  ])('changes nothing %s', (_, leave) => {
+    const { view, teardown, instance } = mounted()
+    leave(instance)
+    const selection = view.state.selection
+
+    expect(instance.selectRenderedBlock()).toBe(false)
+
+    expect(view.state.selection).toBe(selection)
+    teardown()
+  })
+})

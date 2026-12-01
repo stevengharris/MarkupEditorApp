@@ -14746,9 +14746,7 @@ class GeoJSONView extends MU.CodeView {
         this.mapContainer.addEventListener('mousedown', (e) => {
             if (e.button > 0 || e.ctrlKey) return // a click for the context menu
             e.preventDefault();
-            const pos = this.getPos();
-            if (pos === undefined) return
-            this.view.dispatch(this.view.state.tr.setSelection(Selection.near(this.view.state.doc.resolve(pos + 1))));
+            this.selectRenderedBlock();
         });
 
         this.sourceTab = this.buildModeTab('Source', 'source', () => this.setMode(true));
@@ -14759,6 +14757,16 @@ class GeoJSONView extends MU.CodeView {
         // ensureRendered) falls back to Source for a block with no content
         // yet, or for content that fails to parse/validate as GeoJSON.
         this.setMode(false);
+    }
+
+    // Selects the block while something stands in for its source, and says whether it did. A click there
+    // uses this, as does a host showing a context menu for it.
+    selectRenderedBlock() {
+        if (this.mode !== 'map') return false
+        const pos = this.getPos();
+        if (pos === undefined) return false
+        this.view.dispatch(this.view.state.tr.setSelection(Selection.near(this.view.state.doc.resolve(pos + 1))));
+        return true
     }
 
     update(node) {

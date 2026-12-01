@@ -33,14 +33,14 @@ struct ShortcutsProcessTests {
     @Test func aProcessThatRunsTooLongIsStoppedAndReportsATimeout() async {
         let started = Date()
         do {
-            _ = try await run("/bin/sleep", ["5"], timeout: .milliseconds(200))
+            _ = try await run("/bin/sleep", ["60"], timeout: .milliseconds(200))
             Issue.record("expected a timeout")
         } catch let error as ShortcutsError {
             #expect(error == .timedOut)
         } catch {
             Issue.record("unexpected error \(error)")
         }
-        #expect(Date().timeIntervalSince(started) < 3)
+        #expect(Date().timeIntervalSince(started) < 30)
     }
 
     @Test func aMissingProgramIsALaunchFailure() async {

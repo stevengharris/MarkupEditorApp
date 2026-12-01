@@ -1,11 +1,11 @@
 import { MU, NodeSelection, TextSelection } from 'markupeditor'
 import { getSuggestions } from './suggestions.js'
 
-/** The position of the image node whose DOM holds `element`, or null. */
-function imagePosition(view, element) {
+/** The position of the node of type `name` whose DOM holds `element`, or null. */
+function nodePosition(view, element, name) {
   let found = null
   view.state.doc.descendants((node, pos) => {
-    if (found === null && node.type.name === 'image' && view.nodeDOM(pos)?.contains(element)) found = pos
+    if (found === null && node.type.name === name && view.nodeDOM(pos)?.contains(element)) found = pos
     return found === null
   })
   return found
@@ -16,13 +16,52 @@ function systemSelection(view) {
   return view?.root.getSelection?.() ?? window.getSelection()
 }
 
+/** Elements that hold text, such as the inputs of the search bar and the dialogs. */
+const TEXT_FIELD = 'textarea, input:not([type="checkbox"], [type="radio"], [type="button"])'
+
 /**
- * Whether `element` is part of something drawn in place of the document's content, such as a preview, so is not
- * itself in the document.
+ * Whether `element` is one of the editor's controls around the document: the toolbar, the search bar, a dialog,
+ * or what covers the document behind one. The editor puts them in a wrapper with the document, and the wrapper
+ * itself is only the space around them.
+ */
+function isControl(view, element) {
+  const wrapper = view.dom.closest('.Markup-toolbar-wrapper')
+  return wrapper !== null && wrapper !== element && wrapper.contains(element) && !view.dom.contains(element)
+}
+
+/**
+ * Whether `element` is part of something drawn around or in place of the document's content, such as a codeview's
+ * diagram or buttons, so is not itself in the document.
  */
 function isDrawnContent(view, element) {
   const box = element.closest('[contenteditable="false"]')
   return box !== null && box !== view.dom && view.dom.contains(box)
+}
+
+/** Move the browser's selection to the editor's caret. */
+function collapseToCaret(view, system) {
+  // The editor may not have read the browser's selection yet, in which case it leaves it in place.
+  const caret = view.domAtPos(view.state.selection.head)
+  system?.collapse(caret.node, caret.offset)
+}
+
+/**
+ * Describe a right-click on `element`, which is drawn content. A codeview's buttons are controls. Otherwise a
+ * codeview with a `selectRenderedBlock` method is asked to select its block, so the block can be cut and copied:
+ * it answers false when it is showing the block's source, which makes what was clicked a control too. Drawn
+ * content of anything else is nothing in particular.
+ */
+function drawnTarget(view, element, target, system) {
+  const pos = nodePosition(view, element, 'code_block')
+  if (pos === null) return target
+  if (element.closest('button[contenteditable="false"]')) return { ...target, area: 'controls' }
+  const codeView = view.nodeDOM(pos).codeView
+  if (typeof codeView?.selectRenderedBlock !== 'function') return target
+  view.focus()
+  if (!codeView.selectRenderedBlock()) return { ...target, area: 'controls' }
+  // A selected node is left to the editor to show; a caret in the browser would replace it.
+  if (view.state.selection.empty) collapseToCaret(view, system)
+  return { ...target, area: 'rendered', selection: true }
 }
 
 /** The extent of the link that `anchor` shows, or null. */
@@ -82,29 +121,39 @@ function placeCaret(view, click) {
   if (pos === null) return
   view.focus()
   view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos))))
-  // The editor may not have read the system's selection yet, in which case it leaves it in place.
-  const caret = view.domAtPos(view.state.selection.head)
-  click.system.collapse(caret.node, caret.offset)
+  collapseToCaret(view, click.system)
 }
 
 /**
  * Describe what `element` is part of, for the context menu. A right-clicked image or suggestion is also
- * selected, so the menu's commands act on it, as is a link when more than the link was selected. Content that
- * is not in the document is reported as nothing in particular, and the selection is left alone.
+ * selected, so the menu's commands act on it, as is a link when more than the link was selected, and a block
+ * a codeview draws in place of its source. Text fields and controls are reported only by their area, and the
+ * selection is left alone.
+ *
+ * The area is `field` for a text field, `controls` for the editor's and codeviews' controls, `rendered` for what
+ * a codeview draws in place of its source, and otherwise `document`.
  *
  * @param {object} view - EditorView
  * @param {Element} element - the element that was right-clicked
  * @param {{left: number, top: number, before: {from: number, to: number}|null, system: Selection}} [click] - where
  *   the click was, the editor's selection before it, and the browser's selection after it
- * @returns {{link: string|null, image: boolean, table: boolean, suggestion: boolean, selection: boolean}}
+ * @returns {{area: string, link: string|null, image: boolean, table: boolean, suggestion: boolean,
+ *   selection: boolean}}
  */
 export function contextTarget(view, element, click) {
-  const target = { link: null, image: false, table: false, suggestion: false, selection: false }
-  if (!view || !element || !view.dom.contains(element)) return target
+  const target = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false }
+  if (!view || !element) return target
+  if (!view.dom.contains(element)) {
+    if (element.matches(TEXT_FIELD)) target.area = 'field'
+    else if (isControl(view, element)) target.area = 'controls'
+    return target
+  }
   const id = element.closest('[data-suggestion-id]')?.getAttribute('data-suggestion-id')
   const suggestion = id ? getSuggestions(view.state).pending.find(s => s.id === id) : undefined
-  const imageAt = suggestion ? null : imagePosition(view, element)
-  if (!suggestion && imageAt === null && isDrawnContent(view, element)) return target
+  const imageAt = suggestion ? null : nodePosition(view, element, 'image')
+  if (!suggestion && imageAt === null && isDrawnContent(view, element)) {
+    return drawnTarget(view, element, target, click?.system)
+  }
 
   // Read before selecting: dispatching can redraw `element` out of the document.
   const anchor = element.closest('a[href]')

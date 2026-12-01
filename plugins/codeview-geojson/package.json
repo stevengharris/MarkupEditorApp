@@ -1,6 +1,6 @@
 {
   "name": "codeview-geojson",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Render a GeoJSON code block as a live, interactive Leaflet map.",
   "type": "module",
   "main": "dist/codeview-geojson.js",

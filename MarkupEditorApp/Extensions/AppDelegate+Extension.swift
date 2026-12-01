@@ -13,13 +13,27 @@ extension AppDelegate {
 
     /// Change the menu WebKit is about to show for `webView` into the editor's.
     func customizeContextMenu(_ menu: NSMenu, in webView: MarkupWKWebView) {
-        let sections = contextMenuSections(for: contextTargets.take(), toolbar: ToolbarConfig.fromDefaults(), webView: webView)
         #if DEBUG
         let includesInspector = true
         #else
         let includesInspector = false
         #endif
-        ContextMenuLayout.apply(to: menu, sections: sections, includesInspector: includesInspector)
+        applyContextMenu(to: menu, for: contextTargets.take(), toolbar: ToolbarConfig.fromDefaults(), webView: webView,
+                         includesInspector: includesInspector)
+    }
+
+    /// Change `menu`, as WebKit made it, into the one for a click on `target`.
+    func applyContextMenu(to menu: NSMenu, for target: ContextTarget?, toolbar: ToolbarConfig, webView: MarkupWKWebView,
+                          includesInspector: Bool) {
+        switch target?.area {
+        case .field:
+            ContextMenuLayout.restrictInspector(in: menu, includesInspector: includesInspector)
+        case .controls:
+            ContextMenuLayout.clear(menu, includesInspector: includesInspector)
+        case .document, .rendered, nil:
+            let sections = contextMenuSections(for: target, toolbar: toolbar, webView: webView)
+            ContextMenuLayout.apply(to: menu, sections: sections, includesInspector: includesInspector)
+        }
     }
 
     /// Listen for what is right-clicked in `webView`.
@@ -70,6 +84,10 @@ extension AppDelegate {
     /// The items to show above the ones kept from WebKit, in sections.
     /// - Parameter target: What was clicked, or nil if unknown, which leaves out the items specific to it.
     func contextMenuSections(for target: ContextTarget?, toolbar: ToolbarConfig, webView: MarkupWKWebView) -> [[NSMenuItem]] {
+        // A block selected through what a codeview shows in place of its source can only be cut or copied.
+        if let target, target.area == .rendered {
+            return [Array(clipboardItems(for: target, webView: webView).prefix(2)), documentItems()]
+        }
         var sections: [[NSMenuItem]] = []
         if let target { sections += targetSections(for: target, toolbar: toolbar) }
         sections.append(clipboardItems(for: target, webView: webView))
