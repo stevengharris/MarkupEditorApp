@@ -41,25 +41,7 @@ jobs:
     # The app ships the bundle from the MarkupEditor revision pinned in Package.resolved, so the locked
     # package version must equal the version that revision locks.
     - name: Check markupeditor matches the app's MarkupEditor
-      run: |
-        resolved=MarkupEditorApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-        revision=$(jq -r '.pins[] | select(.identity == "markupeditor") | .state.revision' "$resolved")
-        if [ -z "$revision" ] || [ "$revision" = "null" ]; then
-          echo "::error::No markupeditor revision found in $resolved"
-          exit 1
-        fi
-        url="https://raw.githubusercontent.com/stevengharris/MarkupEditor/$revision/markupeditor-js/package-lock.json"
-        shipped=$(curl -fsSL "$url" | jq -r '.packages["node_modules/markupeditor"].version')
-        locked=$(jq -r '.packages["node_modules/markupeditor"].version' package-lock.json)
-        if [ -z "$shipped" ] || [ "$shipped" = "null" ]; then
-          echo "::error::No markupeditor version found in MarkupEditor's lockfile at $revision"
-          exit 1
-        fi
-        echo "app ships markupeditor $shipped; locked $locked"
-        if [ "$shipped" != "$locked" ]; then
-          echo "::error::package-lock.json has markupeditor $locked but the app ships $shipped. Run: npm update markupeditor"
-          exit 1
-        fi
+      run: markupeditor-app/check-markupeditor-version.sh
 
     - name: Test markupeditor-app
       run: npm test --workspace markupeditor-app
