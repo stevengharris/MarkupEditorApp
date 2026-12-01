@@ -91,6 +91,11 @@ struct ContextMenuTests {
         #expect(items.first?.representedObject as? String == "MU.goToHeading(\"intro\")")
     }
 
+    @Test("A link to nothing after the # offers no Go to Heading")
+    func emptyHeadingLink() {
+        #expect(titles(for: target(link: "#")).first == ["Copy Link", "Edit Link…", "Remove Link"])
+    }
+
     @Test("A link that no app can open is not offered for opening", arguments: ["notes/other.md", "nosuchscheme://somewhere"])
     func unopenableLink(link: String) {
         #expect(titles(for: target(link: link)).first == ["Copy Link", "Edit Link…", "Remove Link"])

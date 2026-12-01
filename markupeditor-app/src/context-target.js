@@ -115,15 +115,24 @@ export function removeContextLink() {
 }
 
 /**
- * Scroll to the heading with `id`, which is what a link to it goes to.
+ * Move the caret to the start of the heading with `id` and scroll there, which is what following a link to it does.
  *
  * @param {string} id
  * @returns {boolean} whether there was such a heading
  */
 export function goToHeading(id) {
-  const heading = [...(MU.activeView()?.dom.querySelectorAll('[id]') ?? [])].find(element => element.id === id)
-  heading?.scrollIntoView({ block: 'start' })
-  return heading != null
+  const view = MU.activeView()
+  if (!view || !id) return false
+  let found = null
+  view.state.doc.descendants((node, pos) => {
+    if (found === null && node.type.name === 'heading' && node.attrs.id === id) found = pos
+    return found === null
+  })
+  if (found === null) return false
+  view.focus()
+  const selection = TextSelection.near(view.state.doc.resolve(found + 1))
+  view.dispatch(view.state.tr.setSelection(selection).scrollIntoView())
+  return true
 }
 
 /** How far to either side of a caret, in pixels, a click still counts as being on it. */
