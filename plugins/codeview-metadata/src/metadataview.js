@@ -103,6 +103,16 @@ export class MetadataView extends MU.CodeView {
         this.renderTable()
     }
 
+    // Selects the whole block while the table stands in for its source, and says whether it did, for a host
+    // showing a context menu for it.
+    selectRenderedBlock() {
+        if (!this.positionValid || this.mode !== 'table') return false
+        const pos = this.getPos()
+        if (pos === undefined) return false
+        this.view.dispatch(this.view.state.tr.setSelection(NodeSelection.create(this.view.state.doc, pos)))
+        return true
+    }
+
     update(node) {
         // super.update() -> syncLanguageClass() overwrites contentDOM.className
         // entirely, wiping HIDDEN_CODE_CLASS on every keystroke. Re-apply

@@ -22,7 +22,7 @@ function mount(...blocks) {
   return view
 }
 
-const nothing = { link: null, image: false, table: false, suggestion: false, selection: false }
+const nothing = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false }
 
 afterEach(() => {
   view?.destroy()
@@ -162,31 +162,137 @@ describe('a right-click on something other than a word', () => {
   })
 })
 
-describe('a click on content a preview draws', () => {
-  /** Add a non-editable box of preview markup inside the editor, as a node view does. */
-  function preview(html) {
-    mount(paragraph(text('some words'), text(' here', link)))
-    const box = document.createElement('div')
-    box.setAttribute('contenteditable', 'false')
-    box.innerHTML = html
-    view.dom.querySelector('p').appendChild(box)
-    return box
+describe('a click on the editor around the document', () => {
+  /** Mount a document in the wrapper the editor puts it in, and add `html` beside it. */
+  function wrapped(html) {
+    mount(paragraph(text('some words')))
+    const wrapper = host.appendChild(document.createElement('div'))
+    wrapper.className = 'Markup-toolbar-wrapper'
+    wrapper.appendChild(view.dom)
+    wrapper.insertAdjacentHTML('afterbegin', html)
+    return wrapper
   }
 
   test.each([
-    ['link', '<a href="https://preview.example">shown</a>', 'a'],
-    ['table cell', '<table><tbody><tr><td>shown</td></tr></tbody></table>', 'td'],
-  ])('reports no %s and leaves the selection alone', (_, html, selector) => {
-    const box = preview(html)
+    ['search field', '<div class="Markup-searchbar"><input type="search"></div>', 'input'],
+    ['dialog input', '<dialog class="Markup-prompt"><input type="text"></dialog>', 'input'],
+    ['text area', '<dialog class="Markup-prompt"><textarea></textarea></dialog>', 'textarea'],
+  ])('reports a text field for the %s', (_, html, selector) => {
+    const wrapper = wrapped(html)
+    expect(contextTarget(view, wrapper.querySelector(selector))).toEqual({ ...nothing, area: 'field' })
+  })
+
+  test.each([
+    ['toolbar', '<div class="Markup-toolbar"><span class="hit">B</span></div>'],
+    ['search bar', '<div class="Markup-searchbar"><span class="hit">1/2</span></div>'],
+    ['dialog', '<dialog class="Markup-prompt"><p class="hit">Edit link</p></dialog>'],
+    ['dimmed area behind a dialog', '<div class="Markup-prompt-overlay hit"></div>'],
+  ])('reports the controls for the %s, and leaves the selection alone', (_, html) => {
+    const wrapper = wrapped(html)
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 5)))
-    const system = { toString: () => ' ', isCollapsed: false, collapse: vi.fn() }
-    vi.spyOn(view, 'posAtCoords').mockReturnValue({ pos: 8, inside: 0 })
-
-    const target = contextTarget(view, box.querySelector(selector), { left: 1, top: 1, before: null, system })
-
-    expect(target).toEqual(nothing)
+    expect(contextTarget(view, wrapper.querySelector('.hit'))).toEqual({ ...nothing, area: 'controls' })
     expect([view.state.selection.from, view.state.selection.to]).toEqual([1, 5])
+  })
+
+  test('reports the document for the space around it', () => {
+    const wrapper = wrapped('')
+    expect(contextTarget(view, wrapper)).toEqual(nothing)
+  })
+
+  test('reports the document for a checkbox in it', () => {
+    wrapped('')
+    const box = view.dom.querySelector('p').appendChild(document.createElement('input'))
+    box.type = 'checkbox'
+    expect(contextTarget(view, box).area).toBe('document')
+  })
+})
+
+describe('a click on a codeview', () => {
+  /**
+   * A code block drawn as a codeview draws it: the source, a box standing in for it, and a bar of buttons.
+   * `selectRenderedBlock` is the codeview's method, which a codeview need not have.
+   */
+  function codeview(selectRenderedBlock) {
+    host = document.body.appendChild(document.createElement('div'))
+    const code = schema.nodes.code_block.create(null, text('graph TD'))
+    const state = EditorState.create({ doc: schema.nodes.doc.create(null, [paragraph(text('some words')), code]) })
+    view = new EditorView(host, {
+      state,
+      nodeViews: {
+        code_block: () => {
+          const dom = document.createElement('pre')
+          const contentDOM = dom.appendChild(document.createElement('code'))
+          dom.insertAdjacentHTML('beforeend', '<div class="drawn" contenteditable="false">' +
+            '<a href="https://drawn.example">shown</a><table><tbody><tr><td>cell</td></tr></tbody></table>' +
+            '<button>own</button></div>' +
+            '<div class="bar" contenteditable="false"><button contenteditable="false">Source</button></div>')
+          dom.codeView = { selectRenderedBlock }
+          return { dom, contentDOM, ignoreMutation: () => true }
+        }
+      }
+    })
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 5)))
+    return (selector) => view.dom.querySelector(selector)
+  }
+  const range = () => [view.state.selection.from, view.state.selection.to]
+  // The paragraph takes positions 0 to 12, so the code block's text starts at 13.
+  const block = [13, 13]
+  const select = vi.fn(() => {
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 13)))
+    return true
+  })
+
+  test.each(['.drawn a', '.drawn td', '.drawn button', '.bar'])('reports a rendered block clicked at %s', (selector) => {
+    const find = codeview(select)
+    const target = contextTarget(view, find(selector))
+    expect(target).toEqual({ ...nothing, area: 'rendered', selection: true })
+    expect(range()).toEqual(block)
+  })
+
+  test('moves the browser selection to the caret the codeview leaves', () => {
+    const find = codeview(select)
+    const system = { toString: () => 'shown', collapse: vi.fn() }
+    contextTarget(view, find('.drawn a'), { left: 1, top: 1, before: null, system })
+    expect(system.collapse).toHaveBeenCalledWith(...Object.values(view.domAtPos(13)))
+  })
+
+  test('leaves the browser selection to the editor when the codeview selects the whole node', () => {
+    const find = codeview(() => {
+      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 12)))
+      return true
+    })
+    const system = { toString: () => 'shown', collapse: vi.fn() }
+    expect(contextTarget(view, find('.drawn a'), { left: 1, top: 1, before: null, system }).area).toBe('rendered')
     expect(system.collapse).not.toHaveBeenCalled()
+  })
+
+  test('reports a codeview button as a control, without asking the codeview to select', () => {
+    const method = vi.fn(() => true)
+    const find = codeview(method)
+    expect(contextTarget(view, find('.bar button'))).toEqual({ ...nothing, area: 'controls' })
+    expect(method).not.toHaveBeenCalled()
+    expect(range()).toEqual([1, 5])
+  })
+
+  test('reports what a codeview draws around its source as a control', () => {
+    const find = codeview(() => false)
+    expect(contextTarget(view, find('.bar'))).toEqual({ ...nothing, area: 'controls' })
+    expect(range()).toEqual([1, 5])
+  })
+
+  test('reports nothing special for a codeview without the method, and leaves the selection alone', () => {
+    const find = codeview(undefined)
+    expect(contextTarget(view, find('.drawn a'))).toEqual(nothing)
+    expect(range()).toEqual([1, 5])
+  })
+
+  test('reports nothing special for other content that is not editable, and leaves the selection alone', () => {
+    mount(paragraph(text('some words')))
+    const box = view.dom.querySelector('p').appendChild(document.createElement('span'))
+    box.setAttribute('contenteditable', 'false')
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 5)))
+    expect(contextTarget(view, box)).toEqual(nothing)
+    expect(range()).toEqual([1, 5])
   })
 
   test('still reports the link around an image', () => {

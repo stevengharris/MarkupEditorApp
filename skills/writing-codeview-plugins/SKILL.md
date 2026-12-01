@@ -56,6 +56,26 @@ makeCodeBlockFactory(originalFactory, languageDialog, viewOptions = {}) {
 
 **The mistake this catches**: a plugin that constructs `new CodeView(...)` directly for its fallback case instead of calling the captured `originalFactory` silently discards whatever any previously-installed plugin wired up -- no error, no warning. Always delegate to the captured factory, never reconstruct.
 
+## Context menu: `selectRenderedBlock()`
+
+A codeview that shows something in place of a block's source gives its `CodeView` subclass this method, so the block can be cut and copied from the context menu:
+
+```js
+selectRenderedBlock() {
+    if (this.mode !== "diagram") return false   // showing source
+    const pos = this.getPos()
+    if (pos === undefined) return false
+    this.view.dispatch(this.view.state.tr.setSelection(Selection.near(this.view.state.doc.resolve(pos + 1))))
+    return true
+}
+```
+
+- Return `true` after selecting the block in whatever form your `copy` and `cut` handlers treat as the whole block. Return `false`, changing nothing, while the source shows.
+- Call it from the click handler on the rendered element too, so both select the same way. Leave right-clicks and Control clicks alone in that handler.
+- Give the codeview's buttons `contentEditable = "false"`. A right-click on one opens no menu.
+- The host finds the method on `dom.codeView`, which the base `CodeView` sets.
+- Without the method, a right-click on the rendered element selects nothing. The full document menu shows, Cut and Copy are disabled, and Paste and the format commands act on the old selection.
+
 ## Quick Reference
 
 Five more non-obvious mechanisms, each verified empirically against the two reference plugins -- full explanation and code for each in `reference.md`:

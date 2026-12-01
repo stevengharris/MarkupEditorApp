@@ -464,3 +464,31 @@ describe('a click that opens the context menu', () => {
     teardown()
   })
 })
+
+describe('selectRenderedBlock', () => {
+  function mounted() {
+    const { view, teardown } = mountView(schema.node('doc', null, [schema.node('code_block', { language: 'html' }, schema.text('<b>hi</b>')), schema.node('paragraph', null, schema.text('body'))]), { sanitize: (html) => html })
+    view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
+    return { view, teardown, instance: view.nodeDOM(0).codeView }
+  }
+
+  it('selects the block while the rendered HTML shows', () => {
+    const { view, teardown, instance } = mounted()
+
+    expect(instance.selectRenderedBlock()).toBe(true)
+
+    expect([view.state.selection.from, view.state.selection.to]).toEqual([1, 1])
+    teardown()
+  })
+
+  it('changes nothing while Source shows', () => {
+    const { view, teardown, instance } = mounted()
+    instance.setMode(true)
+    const selection = view.state.selection
+
+    expect(instance.selectRenderedBlock()).toBe(false)
+
+    expect(view.state.selection).toBe(selection)
+    teardown()
+  })
+})

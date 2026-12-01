@@ -22,8 +22,42 @@ struct ContextMenuTests {
         delegate.suggestionsState = { (enabled: false, sourceShowing: false, pending: 0, selected: false) }
     }
 
-    private func target(link: String? = nil, image: Bool = false, table: Bool = false, suggestion: Bool = false, selection: Bool = false) -> ContextTarget {
-        ContextTarget(link: link, image: image, table: table, suggestion: suggestion, selection: selection)
+    private func target(area: ContextTarget.Area = .document, link: String? = nil, image: Bool = false, table: Bool = false, suggestion: Bool = false, selection: Bool = false) -> ContextTarget {
+        ContextTarget(area: area, link: link, image: image, table: table, suggestion: suggestion, selection: selection)
+    }
+
+    /// The titles left in a menu like WebKit's after it is changed for a click on `target`.
+    private func customized(for target: ContextTarget?) -> [String] {
+        let menu = NSMenu()
+        for (title, identifier) in [("Paste", "WKMenuItemIdentifierPaste"), ("Speech", "WKMenuItemIdentifierSpeechMenu")] {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.identifier = NSUserInterfaceItemIdentifier(identifier)
+            menu.addItem(item)
+        }
+        delegate.applyContextMenu(to: menu, for: target, toolbar: ToolbarConfig.fromDefaults(), webView: webView, includesInspector: false)
+        return menu.items.map { $0.isSeparatorItem ? "-" : $0.title }
+    }
+
+    @Test("A text field keeps the menu it was offered")
+    func textField() {
+        #expect(customized(for: target(area: .field)) == ["Paste", "Speech"])
+    }
+
+    @Test("The editor's controls get no menu")
+    func controls() {
+        #expect(customized(for: target(area: .controls)) == [])
+    }
+
+    @Test("A codeview's rendered block gets Cut, Copy and the document commands")
+    func rendered() {
+        #expect(customized(for: target(area: .rendered, selection: true)) == ["Cut", "Copy", "-"] + document + ["-", "Speech"])
+    }
+
+    @Test("Cut and Copy of a rendered block are enabled and act on the editor")
+    func renderedClipboard() throws {
+        let items = try #require(sections(for: target(area: .rendered, selection: true)).first)
+        #expect(items.map(\.action) == [#selector(NSText.cut(_:)), #selector(NSText.copy(_:))])
+        #expect(items.allSatisfy { $0.isEnabled && $0.target === webView })
     }
 
     private func sections(for target: ContextTarget?) -> [[NSMenuItem]] {
@@ -147,7 +181,7 @@ struct ContextMenuTests {
         // The selection moves without the editor telling the app, then the click is reported.
         await webView.selectBlockIndex(1)
         _ = try await webView.callAsyncJavaScript(
-            "window.webkit.messageHandlers.contextTarget.postMessage(JSON.stringify({link:null,image:false,table:false,suggestion:false,selection:false}))",
+            "window.webkit.messageHandlers.contextTarget.postMessage(JSON.stringify({area:'document',link:null,image:false,table:false,suggestion:false,selection:false}))",
             contentWorld: .page)
         for _ in 0..<100 where MarkupEditor.selectionState.style != .PRE { try await Task.sleep(for: .milliseconds(20)) }
         #expect(MarkupEditor.selectionState.style == .PRE)
