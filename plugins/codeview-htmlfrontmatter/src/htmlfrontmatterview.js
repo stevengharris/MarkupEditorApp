@@ -96,6 +96,7 @@ export class HTMLFrontMatterView extends MU.CodeView {
         // block's (invisible-while-collapsed, but still real) content --
         // same pattern as MermaidView's diagram click handling.
         this.renderedContainer.addEventListener('mousedown', (e) => {
+            if (e.button > 0 || e.ctrlKey) return // a click for the context menu
             e.preventDefault()
             const pos = this.getPos()
             if (pos === undefined) return

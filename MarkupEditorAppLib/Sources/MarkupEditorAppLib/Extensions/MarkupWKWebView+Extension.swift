@@ -234,6 +234,14 @@ extension MarkupWKWebView {
         return try SelectionResult.decode(await runBlockFunction(call, name: "selectText"))
     }
 
+    /// Insert `text` at the selection as written, never reading it as HTML.
+    public func pasteLiteralText(_ text: String) async {
+        let call = "MU.pasteLiteralText(\(Self.jsLiteral(text)))"
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            executeJavaScript(call) { _, _ in continuation.resume() }
+        }
+    }
+
     /// Offer suggested edits to the user through `MU.proposeEdits`; the document is not changed. A refusal of one edit
     /// is in the result, and so is a refusal of the whole call (`ok` false); only a failure to reach or read the editor throws.
     public func proposeEdits(_ edits: [SuggestedEdit]) async throws(ContentBridgeError) -> ProposeResult {

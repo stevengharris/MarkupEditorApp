@@ -516,6 +516,7 @@ export function buildWidget(suggestion, view) {
   const widget = document.createElement('span')
   widget.className = 'suggestion-new'
   widget.setAttribute('contenteditable', 'false')
+  widget.setAttribute('data-suggestion-id', suggestion.id)
   if (suggestion.note) widget.setAttribute('title', suggestion.note)
   if (suggestion.replace === '') {
     const marker = document.createElement('span')

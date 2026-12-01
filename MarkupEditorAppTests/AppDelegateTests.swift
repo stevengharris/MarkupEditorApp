@@ -501,12 +501,15 @@ import MarkupEditorAppLib
         try store.add("Publish")
         delegate.shortcuts.reloadChosen()
         delegate.populateShortcutsMenu()
+        // The tests run inside the app, which opens its run dialog for a command posted to the default center.
+        let center = NotificationCenter()
+        delegate.notificationCenter = center
         let box = PostedBox()
-        let token = NotificationCenter.default.addObserver(forName: .menuRunShortcut, object: nil, queue: nil) { note in
+        let token = center.addObserver(forName: .menuRunShortcut, object: nil, queue: nil) { note in
             box.name = note.userInfo?["name"] as? String
             box.count += 1
         }
-        defer { NotificationCenter.default.removeObserver(token) }
+        defer { center.removeObserver(token) }
         let item = try #require(delegate.shortcutsSubmenu.items.first)
         let action = try #require(item.action)
         #expect(NSApp.sendAction(action, to: item.target, from: item))

@@ -1,0 +1,190 @@
+//
+//  ContextMenuTests.swift
+//  MarkupEditorAppTests
+//
+
+import AppKit
+import MarkupEditor
+import MarkupEditorAppLib
+import Testing
+import WebKit
+@testable import MarkupEditorApp
+
+@MainActor
+@Suite
+struct ContextMenuTests {
+
+    private let delegate = AppDelegate()
+    private let webView = MarkupWKWebView()
+
+    init() {
+        delegate.keymap = KeymapConfig.fromDefaults()
+        delegate.suggestionsState = { (enabled: false, sourceShowing: false, pending: 0, selected: false) }
+    }
+
+    private func target(link: String? = nil, image: Bool = false, table: Bool = false, suggestion: Bool = false, selection: Bool = false) -> ContextTarget {
+        ContextTarget(link: link, image: image, table: table, suggestion: suggestion, selection: selection)
+    }
+
+    private func sections(for target: ContextTarget?) -> [[NSMenuItem]] {
+        delegate.contextMenuSections(for: target, toolbar: ToolbarConfig.fromDefaults(), webView: webView)
+    }
+
+    private func titles(for target: ContextTarget?) -> [[String]] {
+        sections(for: target).map { $0.map(\.title) }
+    }
+
+    private let clipboard = ["Cut", "Copy", "Paste", "Paste and Match Style"]
+    private let document = ["Toggle Source", "Run Shortcut", "Export"]
+
+    @Test("Plain text gets the clipboard, Format menu and document commands")
+    func plainText() {
+        #expect(titles(for: target()) == [
+            clipboard, ["Insert"], ["Style"], ["Bullets", "Numbers"], ["Indent", "Outdent"],
+            ["Bold", "Italic", "Code", "Strikethrough"], document,
+        ])
+    }
+
+    @Test("A link adds its commands first")
+    func link() {
+        #expect(titles(for: target(link: "https://example.com")).first == ["Open Link", "Copy Link", "Edit Link…", "Remove Link"])
+    }
+
+    @Test("A link to a heading cannot be opened")
+    func headingLink() {
+        #expect(titles(for: target(link: "#heading")).first == ["Copy Link", "Edit Link…", "Remove Link"])
+    }
+
+    @Test("An image, a table cell and a suggestion each add their commands")
+    func specificTargets() {
+        #expect(titles(for: target(image: true)).first == ["Edit Image…"])
+        let table = sections(for: target(table: true)).first
+        #expect(table?.map(\.title) == ["Table"])
+        #expect(table?.first?.submenu?.items.map(\.title) == ["Add", "Delete", "Border"])
+        #expect(titles(for: target(suggestion: true)).first == ["Accept+Next", "Reject+Next"])
+    }
+
+    @Test("Without a report there are no commands specific to the click")
+    func unknownTarget() {
+        #expect(titles(for: nil).first == clipboard)
+    }
+
+    @Test("Cut and Copy are disabled when nothing is selected", arguments: [false, true])
+    func clipboardState(selection: Bool) throws {
+        let items = try #require(sections(for: target(selection: selection)).first)
+        #expect(items.map(\.isEnabled) == [selection, selection, true, true])
+        #expect(items.prefix(3).allSatisfy { $0.target === webView })
+    }
+
+    @Test("Pending suggestions add the Suggestions submenu")
+    func pendingSuggestions() {
+        delegate.suggestionsState = { (enabled: true, sourceShowing: false, pending: 2, selected: false) }
+        #expect(titles(for: target()).last == ["Suggestions"] + document)
+    }
+
+    @Test("The source view's menu adds the document commands and drops Font")
+    func sourceMenu() {
+        let base = NSMenu()
+        for title in ["Cut", "Font", "Speech"] { base.addItem(withTitle: title, action: nil, keyEquivalent: "") }
+        let menu = delegate.sourceContextMenu(base: base)
+        #expect(menu.items.map { $0.isSeparatorItem ? "-" : $0.title } == ["Toggle Source", "Run Shortcut", "-", "Cut", "Speech"])
+        #expect(base.items.count == 3)
+    }
+
+    @Test("The source view's Run Shortcut submenu is filled from the start")
+    func sourceShortcuts() throws {
+        // A text view drops an item whose submenu is empty, before the submenu is asked to fill itself.
+        let submenu = try #require(delegate.sourceContextMenu(base: nil).items.last?.submenu)
+        #expect(submenu.numberOfItems > 0)
+        #expect(submenu.delegate === delegate)
+    }
+
+    @Test("A text view offers Run Shortcut in the menu it is given")
+    func sourceShortcutsInTextView() throws {
+        let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+        textView.menu = delegate.sourceContextMenu(base: NSTextView.defaultMenu)
+        let event = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let titles = textView.menu(for: event)?.items.map(\.title) ?? []
+        #expect(titles.contains("Toggle Source"))
+        #expect(titles.contains("Run Shortcut"))
+    }
+
+    @Test("Both menus send Paste and Match Style to the app, which inserts the text as written")
+    func pasteAndMatchStyle() throws {
+        let clipboard = try #require(sections(for: target()).first)
+        let edit = try #require(delegate.buildMenu().items.compactMap(\.submenu).first { $0.title == "Edit" })
+        for item in [clipboard.last, edit.items.first { $0.title == "Paste and Match Style" }] {
+            #expect(item?.action == #selector(AppDelegate.pasteAndMatchStyle(_:)))
+            #expect(item?.target === delegate)
+        }
+    }
+
+    @Test("Text is pasted as written, in a paragraph and in a code block")
+    func literalPaste() async throws {
+        let page = HeadlessTestPage()
+        await page.start()
+        let webView = try #require(page.webView)
+        await withCheckedContinuation { done in webView.setHtml("<p>ab</p><pre><code>cd</code></pre>") { done.resume() } }
+        await webView.selectBlockIndex(0)
+        await webView.pasteLiteralText("List<String> ")
+        await webView.selectBlockIndex(1)
+        await webView.pasteLiteralText("if (a<b) {\n}")
+        let html = try #require(await webView.getHtml())
+        #expect(html.contains("List&lt;String&gt; "))
+        #expect(html.contains("if (a&lt;b) {\n}"))
+        #expect(html.components(separatedBy: "<pre>").count == 2)
+    }
+
+    @Test("A right-click report makes the app read the editor's selection again")
+    func selectionAfterReport() async throws {
+        let page = HeadlessTestPage()
+        await page.start()
+        let webView = try #require(page.webView)
+        await withCheckedContinuation { done in webView.setHtml("<p>ab</p><pre><code>cd</code></pre>") { done.resume() } }
+        delegate.receiveContextTargets(from: webView)
+        MarkupEditor.selectionState.reset(from: SelectionState())
+        // The selection moves without the editor telling the app, then the click is reported.
+        await webView.selectBlockIndex(1)
+        _ = try await webView.callAsyncJavaScript(
+            "window.webkit.messageHandlers.contextTarget.postMessage(JSON.stringify({link:null,image:false,table:false,suggestion:false,selection:false}))",
+            contentWorld: .page)
+        for _ in 0..<100 where MarkupEditor.selectionState.style != .PRE { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(MarkupEditor.selectionState.style == .PRE)
+    }
+
+    @Test("File > Export is disabled only while the source view is showing")
+    func exportInSourceView() throws {
+        let file = try #require(delegate.buildMenu().items.compactMap(\.submenu).first { $0.title == "File" })
+        let export = try #require(file.items.first { $0.title == "Export" })
+        for sourceShowing in [false, true, false] {
+            delegate.suggestionsState = { (enabled: false, sourceShowing: sourceShowing, pending: 0, selected: false) }
+            delegate.menuNeedsUpdate(file)
+            file.update()
+            #expect(export.isEnabled != sourceShowing)
+            #expect((export.submenu == nil) == sourceShowing)
+        }
+    }
+
+    @Test("Menu bar commands that act on the document view are disabled in the source view", arguments: [true, false])
+    func editorCommands(sourceShowing: Bool) {
+        delegate.suggestionsState = { (enabled: false, sourceShowing: sourceShowing, pending: 0, selected: false) }
+        func items(in menu: NSMenu) -> [NSMenuItem] {
+            menu.items.flatMap { [$0] + ($0.submenu.map(items(in:)) ?? []) }
+        }
+        let commands = items(in: delegate.buildMenu()).filter {
+            ["MU.openImageDialog()", "MU.insertHRule()", "MU.toggleSearch()", "MU.insertTable(1, 1)", "MU.deleteTableArea(\"ROW\")"]
+                .contains($0.representedObject as? String)
+        }
+        #expect(commands.count == 5)
+        #expect(commands.allSatisfy { delegate.validateMenuItem($0) != sourceShowing })
+    }
+
+    @Test("The Edit menu offers Paste and Match Style")
+    func editMenu() throws {
+        let edit = try #require(delegate.buildMenu().items.compactMap(\.submenu).first { $0.title == "Edit" })
+        let item = try #require(edit.items.first { $0.title == "Paste and Match Style" })
+        #expect(item.keyEquivalent == "v")
+        #expect(item.keyEquivalentModifierMask == [.command, .option, .shift])
+    }
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { Schema, EditorState, EditorView, MU, Plugin, NodeSelection, TextSelection } from 'markupeditor'
+import { Schema, EditorState, EditorView, MU, Plugin, NodeSelection, TextSelection, Selection } from 'markupeditor'
 import { MetadataView } from '../src/metadataview.js'
 import { isMetadataLanguage } from 'markupeditor-plugin-kit/metadata'
 import { metadataPluginKey } from '../src/metadatapluginkey.js'
@@ -398,6 +398,21 @@ describe('MetadataView mode tabs', () => {
     expect(metadataPluginKey.getState(view.state).collapsed).toBe(false)
     expect(instance.mode).toBe('source')
     expect(hasTabs(instance)).toBe(true)
+    teardown()
+  })
+})
+
+describe('a click that opens the context menu', () => {
+  it.each([['the right button', { button: 2 }], ['a Control click', { button: 0, ctrlKey: true }]])('with %s changes nothing', (_, init) => {
+    const { view, teardown } = mountView(metadataDoc())
+    const instance = view.nodeDOM(0).codeView
+    view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
+    const selection = view.state.selection
+
+    instance.bar.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...init }))
+
+    expect(view.state.selection).toBe(selection)
+    expect(instance.content.classList.contains('metadata-content-collapsed')).toBe(false)
     teardown()
   })
 })

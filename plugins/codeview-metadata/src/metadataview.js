@@ -66,6 +66,7 @@ export class MetadataView extends MU.CodeView {
         this.bar.appendChild(this.disclosure)
         this.bar.appendChild(this.label)
         this.bar.addEventListener('mousedown', (e) => {
+            if (e.button > 0 || e.ctrlKey) return // a click for the context menu
             e.preventDefault()
             e.stopPropagation() // don't also let ProseMirror reposition the selection from this click
             this.toggleCollapsed()

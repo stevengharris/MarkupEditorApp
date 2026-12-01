@@ -1,0 +1,160 @@
+import { MU, NodeSelection, TextSelection } from 'markupeditor'
+import { getSuggestions } from './suggestions.js'
+
+/** The position of the image node whose DOM holds `element`, or null. */
+function imagePosition(view, element) {
+  let found = null
+  view.state.doc.descendants((node, pos) => {
+    if (found === null && node.type.name === 'image' && view.nodeDOM(pos)?.contains(element)) found = pos
+    return found === null
+  })
+  return found
+}
+
+/** The browser's selection, which inside a shadow root only some browsers offer on the root. */
+function systemSelection(view) {
+  return view?.root.getSelection?.() ?? window.getSelection()
+}
+
+/**
+ * Whether `element` is part of something drawn in place of the document's content, such as a preview, so is not
+ * itself in the document.
+ */
+function isDrawnContent(view, element) {
+  const box = element.closest('[contenteditable="false"]')
+  return box !== null && box !== view.dom && view.dom.contains(box)
+}
+
+/** The extent of the link that `anchor` shows, or null. */
+function linkRange(view, anchor) {
+  const pos = view.posAtDOM(anchor, 0)
+  const $pos = view.state.doc.resolve(pos)
+  const mark = $pos.nodeAfter?.marks.find(m => m.type.name === 'link')
+  if (!mark) return null
+  const runs = []
+  $pos.parent.forEach((child, offset) => {
+    if (!mark.isInSet(child.marks)) return
+    const from = $pos.start() + offset
+    const last = runs[runs.length - 1]
+    if (last && last.to === from) last.to = from + child.nodeSize
+    else runs.push({ from, to: from + child.nodeSize })
+  })
+  return runs.find(run => run.from <= pos && pos < run.to) ?? null
+}
+
+/** Narrow a selection that reaches beyond the clicked link to that link, which is what its commands then act on. */
+function selectClickedLink(view, anchor) {
+  const { selection, doc } = view.state
+  const range = selection.empty ? null : linkRange(view, anchor)
+  if (!range || (selection.from >= range.from && selection.to <= range.to)) return
+  view.focus()
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, range.from, range.to)))
+}
+
+/** How far to either side of a caret, in pixels, a click still counts as being on it. */
+const CARET_REACH = 5
+
+/** Whether the click landed on the caret that was there before it. */
+function isOnCaret(view, { left, top, before }) {
+  if (!before || before.from !== before.to) return false
+  const caret = view.coordsAtPos(before.from)
+  return Math.abs(left - caret.left) <= CARET_REACH && top >= caret.top && top <= caret.bottom
+}
+
+/** Where a right-click should leave a caret, or null to keep what the system selected for it. */
+function caretPosition(view, click) {
+  if (isOnCaret(view, click)) return click.before.from
+  // A selected word is kept, since the system's look up and spelling commands act on it.
+  if (click.system.toString().trim() !== '') return null
+  const pos = view.posAtCoords({ left: click.left, top: click.top })?.pos
+  const { before } = click
+  const insideSelection = before && before.from < before.to && pos >= before.from && pos <= before.to
+  return pos === undefined || insideSelection ? null : pos
+}
+
+/**
+ * Put a caret back where a right-click was on it, or where one landed that the system selected only space or a
+ * line break for, so that something can be inserted there.
+ */
+function placeCaret(view, click) {
+  if (!click.system) return
+  const pos = caretPosition(view, click)
+  if (pos === null) return
+  view.focus()
+  view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos))))
+  // The editor may not have read the system's selection yet, in which case it leaves it in place.
+  const caret = view.domAtPos(view.state.selection.head)
+  click.system.collapse(caret.node, caret.offset)
+}
+
+/**
+ * Describe what `element` is part of, for the context menu. A right-clicked image or suggestion is also
+ * selected, so the menu's commands act on it, as is a link when more than the link was selected. Content that
+ * is not in the document is reported as nothing in particular, and the selection is left alone.
+ *
+ * @param {object} view - EditorView
+ * @param {Element} element - the element that was right-clicked
+ * @param {{left: number, top: number, before: {from: number, to: number}|null, system: Selection}} [click] - where
+ *   the click was, the editor's selection before it, and the browser's selection after it
+ * @returns {{link: string|null, image: boolean, table: boolean, suggestion: boolean, selection: boolean}}
+ */
+export function contextTarget(view, element, click) {
+  const target = { link: null, image: false, table: false, suggestion: false, selection: false }
+  if (!view || !element || !view.dom.contains(element)) return target
+  const id = element.closest('[data-suggestion-id]')?.getAttribute('data-suggestion-id')
+  const suggestion = id ? getSuggestions(view.state).pending.find(s => s.id === id) : undefined
+  const imageAt = suggestion ? null : imagePosition(view, element)
+  if (!suggestion && imageAt === null && isDrawnContent(view, element)) return target
+
+  // Read before selecting: dispatching can redraw `element` out of the document.
+  const anchor = element.closest('a[href]')
+  target.link = anchor?.getAttribute('href') ?? null
+  target.table = element.closest('td, th') !== null
+  if (suggestion) {
+    target.suggestion = true
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, suggestion.from, suggestion.to)))
+  } else if (imageAt !== null) {
+    target.image = true
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, imageAt)))
+  } else {
+    if (click) placeCaret(view, click)
+    if (anchor?.isConnected) selectClickedLink(view, anchor)
+  }
+  // The browser's selection can be ahead of the editor's right after a right-click.
+  // Its text is checked because inside a shadow root it can claim to be collapsed when it is not.
+  target.selection = !view.state.selection.empty || (click?.system?.toString() ?? '') !== ''
+  return target
+}
+
+/**
+ * Tell the app what was right-clicked, before it shows the context menu.
+ *
+ * @param {Document} root
+ * @param {(view: object) => Selection} [selectionOf] - reads the browser's selection
+ * @returns {() => void} removes the listeners
+ */
+export function installContextTargetReporting(root, selectionOf = systemSelection) {
+  // The system changes the selection for a right-click after the button goes down.
+  let before = null
+  const remember = (event) => {
+    if (event.button !== 2 && !event.ctrlKey) return
+    const selection = MU.activeView()?.state.selection
+    before = selection ? { from: selection.from, to: selection.to } : null
+  }
+  const report = (event) => {
+    const handler = window.webkit?.messageHandlers?.contextTarget
+    if (!handler) return
+    const origin = event.composedPath()[0]
+    const element = origin?.nodeType === 1 ? origin : origin?.parentElement
+    const view = MU.activeView()
+    const click = { left: event.clientX, top: event.clientY, before, system: selectionOf(view) }
+    handler.postMessage(JSON.stringify(contextTarget(view, element, click)))
+    before = null
+  }
+  root.addEventListener('mousedown', remember, true)
+  root.addEventListener('contextmenu', report, true)
+  return () => {
+    root.removeEventListener('mousedown', remember, true)
+    root.removeEventListener('contextmenu', report, true)
+  }
+}

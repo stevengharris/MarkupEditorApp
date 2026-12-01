@@ -33321,6 +33321,7 @@ class MermaidView extends MU.CodeView {
         // is resolved at click time, not baked in at construction, so this
         // stays correct after an unrelated edit shifts the block.
         this.diagramContainer.addEventListener('mousedown', (e) => {
+            if (e.button > 0 || e.ctrlKey) return // a click for the context menu
             e.preventDefault();
             const pos = this.getPos();
             if (pos === undefined) return

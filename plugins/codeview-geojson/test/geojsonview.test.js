@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { Schema, EditorState, EditorView, MU } from 'markupeditor'
+import { Schema, EditorState, EditorView, MU, Selection } from 'markupeditor'
 import { GeoJSONView, isGeojsonLanguage } from '../src/geojsonview.js'
 
 // GeoJSONView unit coverage in isolation, via a hand-wired nodeViews factory
@@ -538,6 +538,20 @@ describe('map instance lifecycle', () => {
     expect(mapFactory).not.toHaveBeenCalled()
     expect(instance.map).toBeNull()
 
+    await teardown()
+  })
+})
+
+describe('a click that opens the context menu', () => {
+  it.each([['the right button', { button: 2 }], ['a Control click', { button: 0, ctrlKey: true }]])('with %s changes nothing', async (_, init) => {
+    const { view, teardown } = mountView(schema.node('doc', null, [schema.node('code_block', { language: 'geojson' }, schema.text(VALID_GEOJSON)), schema.node('paragraph', null, schema.text('body'))]), { render: fakeRender('<div>ok</div>') })
+    const instance = view.nodeDOM(0).codeView
+    view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
+    const selection = view.state.selection
+
+    instance.mapContainer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...init }))
+
+    expect(view.state.selection).toBe(selection)
     await teardown()
   })
 })
