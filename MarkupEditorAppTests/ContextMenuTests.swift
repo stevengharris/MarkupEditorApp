@@ -144,6 +144,31 @@ struct ContextMenuTests {
         #expect(titles.contains("Run Shortcut"))
     }
 
+    @Test("The source view installs the app's menu on its text view")
+    func sourceViewInstallsMenu() throws {
+        _ = try #require(AppDelegate.shared)
+        let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+        SourceView.installContextMenu(on: textView)
+        let titles = textView.menu?.items.map(\.title) ?? []
+        #expect(titles.contains("Toggle Source"))
+        #expect(titles.contains("Run Shortcut"))
+    }
+
+    @Test("The editor view hands the menu WebKit made to the app")
+    func editorViewForwardsMenu() throws {
+        _ = try #require(AppDelegate.shared)
+        let menu = NSMenu()
+        let reload = NSMenuItem(title: "Reload", action: nil, keyEquivalent: "")
+        reload.identifier = NSUserInterfaceItemIdentifier("WKMenuItemIdentifierReload")
+        menu.addItem(reload)
+        let event = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        MarkupDocumentView().markupWillOpenContextMenu(webView, menu: menu, event: event)
+        let titles = menu.items.map(\.title)
+        #expect(!titles.contains("Reload"))
+        #expect(titles.contains("Copy"))
+    }
+
     @Test("Both menus send Paste and Match Style to the app, which inserts the text as written")
     func pasteAndMatchStyle() throws {
         let clipboard = try #require(sections(for: target()).first)
