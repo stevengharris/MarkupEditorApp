@@ -1306,6 +1306,7 @@ extension MarkupDocumentView: MarkupDelegate {
         MarkupEditor.selectedWebView = view
         view.setToolbarVisible(!AppConfig.shared.isHidden())
         view.applyColumnWidth()
+        AppDelegate.shared?.receiveContextTargets(from: view)
         // Consumed here even when a Finder open wins, so it can't carry over to a later window.
         let showWelcomeDocument = AppDelegate.consumePendingWelcomeDocument()
         let pendingURL = AppDelegate.consumePendingURL()
@@ -1374,6 +1375,10 @@ extension MarkupDocumentView: MarkupDelegate {
             let selectionState = await view.getSelectionState()
             MarkupEditor.selectionState.reset(from: selectionState)
         }
+    }
+
+    func markupWillOpenContextMenu(_ view: MarkupWKWebView, menu: NSMenu, event: NSEvent) {
+        AppDelegate.shared?.customizeContextMenu(menu, in: view)
     }
 
     /// Rejecting or navigating suggestions from their widgets changes no text, so a selection change is when to look again.

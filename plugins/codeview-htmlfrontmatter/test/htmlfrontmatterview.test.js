@@ -450,3 +450,17 @@ describe('Rendered mode keeps the source hidden across updates', () => {
     teardown()
   })
 })
+
+describe('a click that opens the context menu', () => {
+  it.each([['the right button', { button: 2 }], ['a Control click', { button: 0, ctrlKey: true }]])('with %s changes nothing', (_, init) => {
+    const { view, teardown } = mountView(schema.node('doc', null, [schema.node('code_block', { language: 'html' }, schema.text('<b>hi</b>')), schema.node('paragraph', null, schema.text('body'))]), { sanitize: (html) => html })
+    const instance = view.nodeDOM(0).codeView
+    view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
+    const selection = view.state.selection
+
+    instance.renderedContainer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...init }))
+
+    expect(view.state.selection).toBe(selection)
+    teardown()
+  })
+})

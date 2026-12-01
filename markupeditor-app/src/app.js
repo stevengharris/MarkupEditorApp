@@ -15,6 +15,8 @@ import { makeInsertTableWithHeader } from "./tables.js"
 import { getSelectionBlockIndex, selectBlockIndex, blockIndexAtOffset, offsetForBlockIndex } from "./blocks.js"
 import { getBlocks } from "./doc-blocks.js"
 import { selectText } from "./select-text.js"
+import { installContextTargetReporting } from "./context-target.js"
+import { pasteLiteralText } from "./paste-literal.js"
 import { replaceBlocks } from "./replace-blocks.js"
 import {
   proposeEdits, listSuggestions, nextSuggestion, previousSuggestion, acceptAllSuggestions, rejectAllSuggestions,
@@ -23,6 +25,9 @@ import {
 
 // Register the delegate so it can be looked up by name when the MarkupEditor instance is created.
 MU.registerDelegate(new MarkupEditorDelegate())
+
+// The app's context menu depends on knowing what was right-clicked before it opens.
+installContextTargetReporting(document)
 
 MU.getMarkdown = getMarkdown
 MU.exportMarkdown = exportMarkdown
@@ -48,6 +53,7 @@ MU.offsetForBlockIndex = offsetForBlockIndex
 MU.getBlocks = getBlocks
 MU.replaceBlocks = replaceBlocks
 MU.selectText = selectText
+MU.pasteLiteralText = pasteLiteralText
 MU.proposeEdits = proposeEdits
 MU.listSuggestions = listSuggestions
 MU.nextSuggestion = nextSuggestion

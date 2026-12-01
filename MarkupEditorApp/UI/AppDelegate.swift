@@ -31,7 +31,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         "MU.acceptAndNextSuggestion()", "MU.acceptAndPreviousSuggestion()",
         "MU.rejectAndNextSuggestion()", "MU.rejectAndPreviousSuggestion()",
     ]
-    private var openRecentMenu = NSMenu(title: "Open Recent")
+    var openRecentMenu = NSMenu(title: "Open Recent")
     /// Direct accessor for the running AppDelegate instance, set in applicationWillFinishLaunching.
     /// `NSApplication.shared.delegate as? AppDelegate` is the more usual way to reach it, and works
     /// at most call sites in this file, but was observed returning nil from inside an async WKWebView
@@ -55,6 +55,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var shortcutsSubmenu = NSMenu(title: "Run Shortcut")
     var shortcuts = ShortcutsModel.shared
     var shortcutRuns = ShortcutRunStore.shared
+    /// Where Run Shortcut is posted for the document view. A property so tests can keep it from the running app.
+    var notificationCenter = NotificationCenter.default
+    /// What the editor reports was right-clicked, for its context menu.
+    let contextTargets = ContextTargetReceiver()
     private var actionsObserver: Task<Void, Never>?
     private var activeObserver: Task<Void, Never>?
 
@@ -264,12 +268,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NotificationCenter.default.post(name: .menuShowAbout, object: nil)
     }
 
-    @objc private func openRecentDocument(_ sender: NSMenuItem) {
+    @objc func openRecentDocument(_ sender: NSMenuItem) {
         guard let url = sender.representedObject as? URL else { return }
         NotificationCenter.default.post(name: .menuOpenRecentDocument, object: url)
     }
 
-    @objc private func clearRecentDocuments(_ sender: Any?) {
+    @objc func clearRecentDocuments(_ sender: Any?) {
         NSDocumentController.shared.clearRecentDocuments(nil)
     }
 
@@ -299,17 +303,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     ///
     /// Safe to call multiple times — existing items are replaced on each call.
     /// Each Export item posts `.menuExport` along with the `Plugin` under "plugin" in `userInfo`.
-    public func populateExportMenu() {
-        exportSubmenu.removeAllItems()
+    /// - Parameter menu: The menu to fill, the File menu's Export submenu unless given.
+    public func populateExportMenu(_ menu: NSMenu? = nil) {
+        let menu = menu ?? exportSubmenu
+        menu.removeAllItems()
         for entry in ExporterManager.menuLayout(for: AppConfig.shared.exporters) {
             guard let exporter = entry else {
-                exportSubmenu.addItem(.separator())
+                menu.addItem(.separator())
                 continue
             }
             let exportItem = NSMenuItem(title: exporter.name, action: #selector(exportAction(_:)), keyEquivalent: "")
             exportItem.target = self
             exportItem.representedObject = exporter
-            exportSubmenu.addItem(exportItem)
+            menu.addItem(exportItem)
         }
     }
 
@@ -326,13 +332,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// shows "(running)", and every item is disabled while one runs, since Shortcuts drops the results of a
     /// run when another starts. One that is no longer in the Shortcuts library is disabled too. Safe to
     /// call repeatedly.
-    func populateShortcutsMenu() {
-        shortcutsSubmenu.removeAllItems()
-        shortcutsSubmenu.autoenablesItems = false
+    /// - Parameter menu: The menu to fill, the File menu's Run Shortcut submenu unless given.
+    func populateShortcutsMenu(_ menu: NSMenu? = nil) {
+        let menu = menu ?? shortcutsSubmenu
+        menu.removeAllItems()
+        menu.autoenablesItems = false
         guard !shortcuts.chosen.isEmpty else {
             let none = NSMenuItem(title: "No Shortcuts", action: nil, keyEquivalent: "")
             none.isEnabled = false
-            shortcutsSubmenu.addItem(none)
+            menu.addItem(none)
             return
         }
         for name in shortcuts.chosen {
@@ -343,7 +351,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item.target = self
             item.representedObject = name
             item.isEnabled = !shortcutRuns.isBusy && !missing
-            shortcutsSubmenu.addItem(item)
+            menu.addItem(item)
         }
     }
 
@@ -385,7 +393,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func runShortcutItem(_ sender: NSMenuItem) {
         guard let name = sender.representedObject as? String else { return }
-        NotificationCenter.default.post(name: .menuRunShortcut, object: nil, userInfo: ["name": name])
+        notificationCenter.post(name: .menuRunShortcut, object: nil, userInfo: ["name": name])
     }
 
     func buildMenu() -> NSMenu {
@@ -426,6 +434,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let fileMenuItem = NSMenuItem()
         mainMenu.addItem(fileMenuItem)
         let fileMenu = NSMenu(title: "File")
+        fileMenu.delegate = self
         fileMenu.addItem(NSMenuItem(title: "New", action: #selector(newDocument(_:)), keyEquivalent: "n"))
         fileMenu.addItem(NSMenuItem(title: "New from Template…", action: #selector(newFromTemplate(_:)), keyEquivalent: ""))
         fileMenu.addItem(NSMenuItem(title: "Open…", action: #selector(openDocument(_:)), keyEquivalent: "o"))
@@ -443,14 +452,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         fileMenu.addItem(NSMenuItem(title: "Save as Template…", action: #selector(saveAsTemplate(_:)), keyEquivalent: ""))
         fileMenu.addItem(NSMenuItem(title: "Show in Finder", action: #selector(showInFinder(_:)), keyEquivalent: ""))
         fileMenu.addItem(.separator())
-        let exportItem = NSMenuItem(title: "Export", action: nil, keyEquivalent: "")
-        exportItem.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: "Export")
-        exportItem.submenu = exportSubmenu
-        fileMenu.addItem(exportItem)
-        let runShortcutMenuItem = NSMenuItem(title: "Run Shortcut", action: nil, keyEquivalent: "")
-        runShortcutMenuItem.image = NSImage(systemSymbolName: "bolt", accessibilityDescription: "Run Shortcut")
-        runShortcutMenuItem.submenu = shortcutsSubmenu
-        fileMenu.addItem(runShortcutMenuItem)
+        fileMenu.addItem(buildExportItem(submenu: exportSubmenu))
+        fileMenu.addItem(buildRunShortcutItem(submenu: shortcutsSubmenu))
         fileMenuItem.submenu = fileMenu
 
         // Standard edit menu
@@ -467,6 +470,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         editMenu.addItem(NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
         editMenu.addItem(NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
         editMenu.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        let matchStyleItem = NSMenuItem(title: "Paste and Match Style", action: #selector(pasteAndMatchStyle(_:)), keyEquivalent: "v")
+        matchStyleItem.keyEquivalentModifierMask = [.command, .option, .shift]
+        matchStyleItem.target = self
+        editMenu.addItem(matchStyleItem)
         editMenu.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
         editMenu.addItem(.separator())
         let findItem = jsMenuItem(title: "Find", js: "MU.toggleSearch()", keymapAction: "search")
@@ -502,10 +509,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         toggleFullScreen.keyEquivalentModifierMask = [.command, .control]
         viewMenu.addItem(toggleFullScreen)
         viewMenu.addItem(.separator())
-        let toggleSourceItem = menuItem(title: "Toggle Source", action: #selector(toggleSource(_:)), keymapAction: "source")
-        toggleSourceItem.image = NSImage(systemSymbolName: "chevron.left.slash.chevron.right", accessibilityDescription: "Toggle Source")
-        toggleSourceItem.target = self
-        viewMenu.addItem(toggleSourceItem)
+        viewMenu.addItem(buildToggleSourceItem())
         viewMenuItem.submenu = viewMenu
 
         // Standard window menu
@@ -547,6 +551,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return mainMenu
     }
 
+    // MARK: - Items shared with the context menu
+
+    func buildExportItem(submenu: NSMenu) -> NSMenuItem {
+        let item = NSMenuItem(title: "Export", action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: "Export")
+        item.submenu = submenu
+        return item
+    }
+
+    func buildRunShortcutItem(submenu: NSMenu) -> NSMenuItem {
+        let item = NSMenuItem(title: "Run Shortcut", action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "bolt", accessibilityDescription: "Run Shortcut")
+        item.submenu = submenu
+        return item
+    }
+
+    func buildToggleSourceItem() -> NSMenuItem {
+        let item = menuItem(title: "Toggle Source", action: #selector(toggleSource(_:)), keymapAction: "source")
+        item.image = NSImage(systemSymbolName: "chevron.left.slash.chevron.right", accessibilityDescription: "Toggle Source")
+        item.target = self
+        return item
+    }
+
     // MARK: - Config-driven menu building
 
     /// Create an NSMenuItem with key binding from the keymap config.
@@ -584,7 +611,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if let menu { update(menu) }
     }
 
-    private func buildFormatMenu(from config: ToolbarConfig) -> NSMenu? {
+    func buildFormatMenu(from config: ToolbarConfig) -> NSMenu? {
         let visibility = config.visibility
 
         // Collect submenus in order specified by the ordering config
@@ -640,7 +667,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     // MARK: - Undo and redo
 
     /// The text view that has focus while the source view shows, or nil when the web view edits.
-    private var focusedTextView: NSTextView? {
+    var focusedTextView: NSTextView? {
         NSApp.keyWindow?.firstResponder as? NSTextView
     }
 
@@ -668,6 +695,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case #selector(redoEdit(_:)):
             if let textView = focusedTextView { return textView.undoManager?.canRedo ?? false }
             return MarkupEditor.selectedWebView?.validateMenuItem(NSMenuItem(title: "", action: #selector(MarkupWKWebView.redoFromMenu(_:)), keyEquivalent: "")) ?? false
+        case #selector(exportAction(_:)):
+            // An export is made from the document view, which does not hold what is typed in the source view.
+            return !suggestionsState().sourceShowing
+        case #selector(pasteAndMatchStyle(_:)):
+            // The document view is behind the source view, so only a focused text view can take the paste there.
+            return focusedTextView != nil || !suggestionsState().sourceShowing
         case #selector(saveAsTemplate(_:)):
             // Only a Markdown document can be a template.
             return !(AppControl.shared.document?.isHTMLish ?? false)
@@ -676,12 +709,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             guard let url = AppControl.shared.document?.url else { return false }
             return FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
         default:
-            if menuItem.action == #selector(executeMenuJS(_:)), let js = menuItem.representedObject as? String, Self.suggestionCommands.contains(js) {
-                let state = suggestionsState()
-                guard state.enabled && !state.sourceShowing && state.pending > 0 else { return false }
-                return state.selected || !Self.selectedSuggestionCommands.contains(js)
-            }
-            return true
+            guard menuItem.action == #selector(executeMenuJS(_:)), let js = menuItem.representedObject as? String else { return true }
+            let state = suggestionsState()
+            // These commands act on the document view, which is not showing alongside the source view.
+            guard !state.sourceShowing else { return false }
+            guard Self.suggestionCommands.contains(js) else { return true }
+            guard state.enabled && state.pending > 0 else { return false }
+            return state.selected || !Self.selectedSuggestionCommands.contains(js)
         }
     }
 
@@ -689,7 +723,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// Execute a JavaScript command on the selected MarkupWKWebView.
     /// Menu items store their JS command string in representedObject.
-    @objc private func executeMenuJS(_ sender: NSMenuItem) {
+    @objc func executeMenuJS(_ sender: NSMenuItem) {
         guard let js = sender.representedObject as? String else { return }
         MarkupEditor.selectedWebView?.executeJavaScript(js) { _, _ in
             Task { await AppControl.shared.refreshPendingSuggestions(ifPending: true) }
@@ -697,7 +731,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// Create an NSMenuItem whose action calls executeJavaScript with the given JS command.
-    private func jsMenuItem(title: String, js: String, keyEquivalent: String = "", modifierMask: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+    func jsMenuItem(title: String, js: String, keyEquivalent: String = "", modifierMask: NSEvent.ModifierFlags = .command) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: #selector(executeMenuJS(_:)), keyEquivalent: keyEquivalent)
         item.keyEquivalentModifierMask = modifierMask
         item.representedObject = js
@@ -726,7 +760,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// AppKit matches a key equivalent against the key's characters with Shift applied, so a Previous binding is
     /// the shifted character `"` without Shift in the spec: `'` with Shift is displayed the same and is never
     /// delivered (pinned in SuggestionsHeadlessTests).
-    private func buildSuggestionsSubmenuItem() -> NSMenuItem {
+    func buildSuggestionsSubmenuItem() -> NSMenuItem {
         let bindings = keymap ?? KeymapConfig()
         func command(_ title: String, _ js: String, _ action: String) -> NSMenuItem {
             let item = jsMenuItem(title: title, js: js, modifierMask: [])
@@ -783,7 +817,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return item
     }
 
-    private func buildTableSubmenuItem(from config: ToolbarConfig) -> NSMenuItem {
+    func buildTableSubmenuItem(from config: ToolbarConfig) -> NSMenuItem {
         let tableItem = NSMenuItem(title: "Table", action: nil, keyEquivalent: "")
         let tableMenu = NSMenu(title: "Table")
 
@@ -923,44 +957,5 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
 
         return children
-    }
-}
-
-extension AppDelegate: NSMenuDelegate {
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        if menu.title == "Edit" {
-            menu.items.first { $0.title == "Suggestions" }?.isHidden = !suggestionsState().enabled
-            return
-        }
-        guard menu === openRecentMenu else { return }
-        menu.removeAllItems()
-        let urls = NSDocumentController.shared.recentDocumentURLs
-        if urls.isEmpty {
-            let empty = NSMenuItem(title: "No Recent Documents", action: nil, keyEquivalent: "")
-            empty.isEnabled = false
-            menu.addItem(empty)
-        } else {
-            for url in urls {
-                let item = NSMenuItem(
-                    title: url.lastPathComponent,
-                    action: #selector(openRecentDocument(_:)),
-                    keyEquivalent: ""
-                )
-                item.representedObject = url
-                item.target = self
-                let icon = NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))
-                icon.size = NSSize(width: 16, height: 16)
-                item.image = icon
-                menu.addItem(item)
-            }
-            menu.addItem(.separator())
-        }
-        let clearItem = NSMenuItem(
-            title: "Clear Menu",
-            action: #selector(clearRecentDocuments(_:)),
-            keyEquivalent: ""
-        )
-        clearItem.target = self
-        menu.addItem(clearItem)
     }
 }

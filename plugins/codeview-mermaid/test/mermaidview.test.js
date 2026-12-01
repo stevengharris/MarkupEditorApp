@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { Schema, EditorState, EditorView, MU } from 'markupeditor'
+import { Schema, EditorState, EditorView, MU, Selection } from 'markupeditor'
 import { MermaidView, isMermaidLanguage } from '../src/mermaidview.js'
 
 // MermaidView unit coverage in isolation, via a hand-wired nodeViews factory
@@ -453,6 +453,20 @@ describe('content replaced entirely while already in Diagram mode (e.g. paste ov
     expect(instance.contentDOM.classList.contains('mermaid-hidden-code')).toBe(true)
     await vi.waitFor(() => expect(instance.diagramContainer.innerHTML).toBe('<svg>new</svg>'))
 
+    await teardown()
+  })
+})
+
+describe('a click that opens the context menu', () => {
+  it.each([['the right button', { button: 2 }], ['a Control click', { button: 0, ctrlKey: true }]])('with %s changes nothing', async (_, init) => {
+    const { view, teardown } = mountView(schema.node('doc', null, [schema.node('code_block', { language: 'mermaid' }, schema.text('graph TD; A-->B;')), schema.node('paragraph', null, schema.text('body'))]), { render: vi.fn().mockResolvedValue({ svg: '<svg>ok</svg>' }) })
+    const instance = view.nodeDOM(0).codeView
+    view.dispatch(view.state.tr.setSelection(Selection.atEnd(view.state.doc)))
+    const selection = view.state.selection
+
+    instance.diagramContainer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...init }))
+
+    expect(view.state.selection).toBe(selection)
     await teardown()
   })
 })
