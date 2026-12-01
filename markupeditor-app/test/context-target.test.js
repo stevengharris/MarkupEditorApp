@@ -22,7 +22,7 @@ function mount(...blocks) {
   return view
 }
 
-const nothing = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false }
+const nothing = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false, codeBlock: false }
 
 afterEach(() => {
   view?.destroy()
@@ -317,6 +317,19 @@ describe('a click on a codeview', () => {
     mount(paragraph(schema.nodes.image.create({ src: 'picture.png' }, null, [link])))
     const target = contextTarget(view, view.dom.querySelector('img[src="picture.png"]'))
     expect(target).toEqual({ ...nothing, link: 'https://example.com/page', image: true, selection: true })
+  })
+})
+
+describe('a click in a code block', () => {
+  test('reports the code block', () => {
+    mount(schema.nodes.code_block.create(null, [schema.text('let x = 1')]))
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3, 3)))
+    expect(contextTarget(view, view.dom.querySelector('code') ?? view.dom.firstElementChild)).toEqual({ ...nothing, codeBlock: true })
+  })
+
+  test('reports no code block in a paragraph', () => {
+    mount(paragraph(text('plain words')))
+    expect(contextTarget(view, view.dom.querySelector('p')).codeBlock).toBe(false)
   })
 })
 

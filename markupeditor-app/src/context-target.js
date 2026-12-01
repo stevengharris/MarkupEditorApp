@@ -205,10 +205,10 @@ function placeCaret(view, click) {
  * @param {{left: number, top: number, before: {from: number, to: number}|null, system: Selection}} [click] - where
  *   the click was, the editor's selection before it, and the browser's selection after it
  * @returns {{area: string, link: string|null, image: boolean, table: boolean, suggestion: boolean,
- *   selection: boolean}}
+ *   selection: boolean, codeBlock: boolean}}
  */
 export function contextTarget(view, element, click) {
-  const target = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false }
+  const target = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false, codeBlock: false }
   clickedLink = null
   if (!view || !element) return target
   if (!view.dom.contains(element)) {
@@ -243,6 +243,7 @@ export function contextTarget(view, element, click) {
   // The browser's selection can be ahead of the editor's right after a right-click.
   // Its text is checked because inside a shadow root it can claim to be collapsed when it is not.
   target.selection = !view.state.selection.empty || (click?.system?.toString() ?? '') !== ''
+  target.codeBlock = view.state.selection.$from.parent.type.name === 'code_block'
   return target
 }
 

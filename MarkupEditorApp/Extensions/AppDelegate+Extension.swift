@@ -94,6 +94,15 @@ extension AppDelegate {
         if let formatMenu = buildFormatMenu(from: toolbar) {
             let formatItems = detachedItems(of: formatMenu)
             direct(formatItems, to: webView)
+            // Text formatting does not apply in a code block.
+            if target?.codeBlock == true {
+                let textFormatting: Set<Selector> = [
+                    #selector(MarkupWKWebView.bold), #selector(MarkupWKWebView.italic), #selector(MarkupWKWebView.underline),
+                    #selector(MarkupWKWebView.code), #selector(MarkupWKWebView.strike),
+                    #selector(MarkupWKWebView.subscriptText), #selector(MarkupWKWebView.superscript),
+                ]
+                for item in formatItems where item.action.map(textFormatting.contains) == true { item.isEnabled = false }
+            }
             sections += formatItems.split { $0.isSeparatorItem }.map { Array($0) }
         }
         sections.append(documentItems())

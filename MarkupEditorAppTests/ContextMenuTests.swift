@@ -22,8 +22,8 @@ struct ContextMenuTests {
         delegate.suggestionsState = { (enabled: false, sourceShowing: false, pending: 0, selected: false) }
     }
 
-    private func target(area: ContextTarget.Area = .document, link: String? = nil, image: Bool = false, table: Bool = false, suggestion: Bool = false, selection: Bool = false) -> ContextTarget {
-        ContextTarget(area: area, link: link, image: image, table: table, suggestion: suggestion, selection: selection)
+    private func target(area: ContextTarget.Area = .document, link: String? = nil, image: Bool = false, table: Bool = false, suggestion: Bool = false, selection: Bool = false, codeBlock: Bool = false) -> ContextTarget {
+        ContextTarget(area: area, link: link, image: image, table: table, suggestion: suggestion, selection: selection, codeBlock: codeBlock)
     }
 
     /// The titles left in a menu like WebKit's after it is changed for a click on `target`.
@@ -136,6 +136,16 @@ struct ContextMenuTests {
         let items = try #require(sections(for: target()).first)
         #expect(items.map(\.keyEquivalent) == ["x", "c", "v", "v"])
         #expect(items.map(\.keyEquivalentModifierMask) == [.command, .command, .command, [.command, .option, .shift]])
+    }
+
+    @Test("Text formatting is disabled in a code block, and the clipboard items are not", arguments: [false, true])
+    func formatInCodeBlock(codeBlock: Bool) {
+        let items = sections(for: target(codeBlock: codeBlock)).flatMap { $0 }
+        let formatting: Set<String> = ["Bold", "Italic", "Underline", "Code", "Strikethrough", "Subscript", "Superscript"]
+        let marks = items.filter { formatting.contains($0.title) }
+        #expect(marks.map(\.title) == ["Bold", "Italic", "Code", "Strikethrough"])
+        #expect(marks.map(\.isEnabled) == Array(repeating: !codeBlock, count: marks.count))
+        #expect(items.first { $0.title == "Paste" }?.isEnabled == true)
     }
 
     @Test("Pending suggestions add the Suggestions submenu")
