@@ -124,8 +124,9 @@ extension AppDelegate {
     private func linkItems(for link: String) -> [NSMenuItem] {
         var items: [NSMenuItem] = []
         if link.hasPrefix("#") {
-            if let id = javaScriptString(String(link.dropFirst())) {
-                items.append(contextItem("Go to Heading", #selector(runContextJS(_:)), "MU.goToHeading(\(id))"))
+            // A link with nothing after the # goes nowhere.
+            if link.count > 1, let id = javaScriptString(String(link.dropFirst())) {
+                items.append(contextItem("Go to Heading", #selector(goToContextHeading(_:)), "MU.goToHeading(\(id))"))
             }
         } else if let url = URL(string: link), url.scheme != nil, URLHelper.canOpen(url) {
             // A relative link has no address another app can open.
@@ -204,6 +205,17 @@ extension AppDelegate {
 
     @objc private func runContextJS(_ sender: NSMenuItem) {
         executeMenuJS(sender)
+    }
+
+    /// Move to a heading, then bring the app's idea of the selection up to date, since the editor's script
+    /// does not report a selection it moves itself.
+    @objc private func goToContextHeading(_ sender: NSMenuItem) {
+        guard let js = sender.representedObject as? String, let webView = MarkupEditor.selectedWebView else { return }
+        webView.executeJavaScript(js) { _, _ in
+            Task { @MainActor in
+                MarkupEditor.selectionState.reset(from: await webView.getSelectionState())
+            }
+        }
     }
 
     @objc private func openContextLink(_ sender: NSMenuItem) {

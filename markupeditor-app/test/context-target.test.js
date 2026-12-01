@@ -429,19 +429,35 @@ describe('the link commands in the context menu', () => {
 })
 
 describe('goToHeading', () => {
-  test('scrolls to the heading with the id', () => {
-    mount(schema.nodes.heading.create({ level: 1, id: 'h-intro' }, text('Intro')), paragraph(text('body')))
+  const heading = (id, value) => schema.nodes.heading.create({ level: 1, id }, text(value))
+  // Positions: the first heading's text starts at 1, and the paragraph after "Intro" and "More" at 14.
+  const document = () => {
+    mount(heading('h-intro', 'Intro'), paragraph(text('body')), heading('h-more', 'More'))
     vi.spyOn(MU, 'activeView').mockReturnValue(view)
-    const heading = view.dom.querySelector('[id="h-intro"]')
-    heading.scrollIntoView = vi.fn()
-    expect(goToHeading('h-intro')).toBe(true)
-    expect(heading.scrollIntoView).toHaveBeenCalled()
+  }
+
+  test('moves the caret into the heading with the id and scrolls to it', () => {
+    document()
+    // jsdom cannot measure, so the transaction is looked at rather than applied.
+    const dispatch = vi.spyOn(view, 'dispatch').mockImplementation(() => {})
+    expect(goToHeading('h-more')).toBe(true)
+    const tr = dispatch.mock.calls[0][0]
+    expect(tr.selection.empty).toBe(true)
+    expect(tr.selection.$from.parent.attrs.id).toBe('h-more')
+    expect(tr.scrolledIntoView).toBe(true)
   })
 
-  test('does nothing when no heading has the id', () => {
-    mount(paragraph(text('body')))
+  test.each([['missing'], ['']])('does nothing for %j', (id) => {
+    document()
+    const before = view.state.selection.from
+    expect(goToHeading(id)).toBe(false)
+    expect(view.state.selection.from).toBe(before)
+  })
+
+  test('ignores an element that is not a heading but has the id', () => {
+    mount(schema.nodes.div.create({ id: 'h-intro' }, [paragraph(text('body'))]))
     vi.spyOn(MU, 'activeView').mockReturnValue(view)
-    expect(goToHeading('missing')).toBe(false)
+    expect(goToHeading('h-intro')).toBe(false)
   })
 })
 
