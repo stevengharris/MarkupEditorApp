@@ -6,6 +6,7 @@
 //
 
 import AppKit
+internal import UniformTypeIdentifiers
 import MarkupEditor
 import MarkupEditorAppLib
 import SwiftUI
@@ -57,6 +58,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var shortcutRuns = ShortcutRunStore.shared
     /// Where Run Shortcut is posted for the document view. A property so tests can keep it from the running app.
     var notificationCenter = NotificationCenter.default
+    /// What Paste and Paste and Match Style read. A property so tests can keep it from the user's clipboard.
+    var pasteboard = NSPasteboard.general
     /// What the editor reports was right-clicked, for its context menu.
     let contextTargets = ContextTargetReceiver()
     private var actionsObserver: Task<Void, Never>?
@@ -666,6 +669,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     // MARK: - Undo and redo
 
+    /// Whether the clipboard holds text, which Paste and Match Style needs.
+    var pasteboardHasText: Bool { !(pasteboard.string(forType: .string) ?? "").isEmpty }
+
+    /// Whether the clipboard holds anything Paste can use: text, or another kind of content such as an image.
+    var pasteboardHasContent: Bool {
+        let kinds: [UTType] = [.image, .fileURL, .url, .html, .rtf, .rtfd, .pdf]
+        return pasteboardHasText || pasteboard.canReadItem(withDataConformingToTypes: kinds.map(\.identifier))
+    }
+
+    /// Whether the window of the editor that commands go to is the one taking keystrokes, which it is not while
+    /// Settings or About is.
+    var documentWindowIsKey: Bool {
+        guard let window = MarkupEditor.selectedWebView?.window else { return false }
+        return window === NSApp.keyWindow
+    }
+
     /// The text view that has focus while the source view shows, or nil when the web view edits.
     var focusedTextView: NSTextView? {
         NSApp.keyWindow?.firstResponder as? NSTextView
@@ -699,8 +718,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             // An export is made from the document view, which does not hold what is typed in the source view.
             return !suggestionsState().sourceShowing
         case #selector(pasteAndMatchStyle(_:)):
+            guard pasteboardHasText else { return false }
+            if focusedTextView != nil { return true }
             // The document view is behind the source view, so only a focused text view can take the paste there.
-            return focusedTextView != nil || !suggestionsState().sourceShowing
+            return !suggestionsState().sourceShowing && documentWindowIsKey
         case #selector(saveAsTemplate(_:)):
             // Only a Markdown document can be a template.
             return !(AppControl.shared.document?.isHTMLish ?? false)

@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach, vi } from 'vitest'
-import { MU, EditorState, EditorView, TextSelection, transformPastedText } from 'markupeditor'
+import { MU, EditorState, EditorView, TextSelection } from 'markupeditor'
 import { pasteLiteralText } from '../src/paste-literal.js'
 
 const { schema } = MU
@@ -12,7 +12,7 @@ function mount(block, at) {
   host = document.body.appendChild(document.createElement('div'))
   const doc = schema.nodes.doc.create(null, [block])
   const state = EditorState.create({ doc, selection: TextSelection.create(doc, at) })
-  view = new EditorView(host, { state, transformPastedText })
+  view = new EditorView(host, { state })
   vi.spyOn(MU, 'activeView').mockReturnValue(view)
 }
 
