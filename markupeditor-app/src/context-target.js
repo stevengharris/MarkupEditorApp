@@ -136,11 +136,33 @@ function isOnCaret(view, { left, top, before }) {
   return Math.abs(left - caret.left) <= CARET_REACH && top >= caret.top && top <= caret.bottom
 }
 
+const WORD_CHARACTER = /[\p{L}\p{N}_]/u
+
+/** Whether `caret` is in or at either end of the word that `pos` is in or beside. */
+function isInWordAt(view, caret, pos) {
+  const $pos = view.state.doc.resolve(pos)
+  const $caret = view.state.doc.resolve(caret)
+  if (!$pos.parent.isTextblock || !$pos.sameParent($caret)) return false
+  // Anything that is not text counts as one character, so offsets match positions.
+  const text = $pos.parent.textBetween(0, $pos.parent.content.size, '\ufffc', '\ufffc')
+  let from = $pos.parentOffset
+  let to = from
+  while (from > 0 && WORD_CHARACTER.test(text[from - 1])) from--
+  while (to < text.length && WORD_CHARACTER.test(text[to])) to++
+  return from < to && $caret.parentOffset >= from && $caret.parentOffset <= to
+}
+
 /** Where a right-click should leave a caret, or null to keep what the system selected for it. */
 function caretPosition(view, click) {
   if (isOnCaret(view, click)) return click.before.from
-  // A selected word is kept, since the system's look up and spelling commands act on it.
-  if (click.system.toString().trim() !== '') return null
+  if (click.system.toString().trim() !== '') {
+    // A word the caret is in is not selected, so what is pasted at the caret can be pasted again. Any other
+    // selected word is kept, since the system's look up and spelling commands act on it.
+    const clicked = view.posAtCoords({ left: click.left, top: click.top })?.pos
+    const { before } = click
+    const caretInWord = before?.from === before?.to && clicked !== undefined && isInWordAt(view, before.from, clicked)
+    return caretInWord ? before.from : null
+  }
   const pos = view.posAtCoords({ left: click.left, top: click.top })?.pos
   const { before } = click
   const insideSelection = before && before.from < before.to && pos >= before.from && pos <= before.to

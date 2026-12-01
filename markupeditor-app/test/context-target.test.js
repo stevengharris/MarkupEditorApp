@@ -146,12 +146,30 @@ describe('a right-click on something other than a word', () => {
     expect(dom.collapse).toHaveBeenCalled()
   })
 
-  test.each([['beside', 30, 10], ['below', 10, 40]])('selects the word when the click is %s the caret', (_, left, top) => {
+  test.each([['beside', 30, 10], ['below', 10, 40]])('keeps the caret in the word it is in when the click is %s it', (_, left, top) => {
     const dom = rightClicked('words', 9)
     view.coordsAtPos.mockReturnValue({ left: 10, right: 10, top: 0, bottom: 20 })
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 6, 11)))
     contextTarget(view, view.dom.querySelector('p'), { left, top, before: { from: 8, to: 8 }, system: dom })
+    expect(range()).toEqual([8, 8])
+    expect(dom.collapse).toHaveBeenCalled()
+  })
+
+  test.each([[6], [11]])('keeps a caret at the start or end of the word that is clicked, at %i', (caret) => {
+    const dom = rightClicked('words', 9)
+    view.coordsAtPos.mockReturnValue({ left: 10, right: 10, top: 0, bottom: 20 })
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 6, 11)))
+    contextTarget(view, view.dom.querySelector('p'), { left: 60, top: 10, before: { from: caret, to: caret }, system: dom })
+    expect(range()).toEqual([caret, caret])
+  })
+
+  test('selects the word when the caret is in another word', () => {
+    const dom = rightClicked('words', 9)
+    view.coordsAtPos.mockReturnValue({ left: 10, right: 10, top: 0, bottom: 20 })
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 6, 11)))
+    contextTarget(view, view.dom.querySelector('p'), { left: 60, top: 10, before: { from: 3, to: 3 }, system: dom })
     expect(range()).toEqual([6, 11])
+    expect(dom.collapse).not.toHaveBeenCalled()
   })
 
   test('changes nothing when the click is outside the text', () => {
