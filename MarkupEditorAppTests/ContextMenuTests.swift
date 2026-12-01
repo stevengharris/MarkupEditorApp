@@ -84,9 +84,24 @@ struct ContextMenuTests {
         #expect(titles(for: target(link: "https://example.com")).first == ["Open Link", "Copy Link", "Edit Link…", "Remove Link"])
     }
 
-    @Test("A link to a heading cannot be opened")
-    func headingLink() {
-        #expect(titles(for: target(link: "#heading")).first == ["Copy Link", "Edit Link…", "Remove Link"])
+    @Test("A link to a heading goes to the heading instead of opening")
+    func headingLink() throws {
+        let items = try #require(sections(for: target(link: "#intro")).first)
+        #expect(items.map(\.title) == ["Go to Heading", "Copy Link", "Edit Link…", "Remove Link"])
+        #expect(items.first?.representedObject as? String == "MU.goToHeading(\"intro\")")
+    }
+
+    @Test("A link that no app can open is not offered for opening", arguments: ["notes/other.md", "nosuchscheme://somewhere"])
+    func unopenableLink(link: String) {
+        #expect(titles(for: target(link: link)).first == ["Copy Link", "Edit Link…", "Remove Link"])
+    }
+
+    @Test("Editing or removing a link runs one call that selects the whole link first")
+    func linkCommandsSelectTheLink() throws {
+        let items = try #require(sections(for: target(link: "https://example.com")).first)
+        let commands = Dictionary(uniqueKeysWithValues: items.map { ($0.title, $0.representedObject as? String) })
+        #expect(commands["Edit Link…"] == "MU.editContextLink()")
+        #expect(commands["Remove Link"] == "MU.removeContextLink()")
     }
 
     @Test("An image, a table cell and a suggestion each add their commands")

@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach, vi } from 'vitest'
 import { MU, EditorState, EditorView, NodeSelection, TextSelection } from 'markupeditor'
-import { contextTarget, installContextTargetReporting } from '../src/context-target.js'
+import { contextTarget, installContextTargetReporting, selectContextLink, editContextLink, removeContextLink, goToHeading } from '../src/context-target.js'
 import { suggestionsPlugin, planProposals, suggestionsKey, getSuggestions } from '../src/suggestions.js'
 import { describeBlocks } from '../src/doc-blocks.js'
 
@@ -302,33 +302,128 @@ describe('a click on a codeview', () => {
   })
 })
 
-describe('a click on a link while more than the link is selected', () => {
+describe('a click on a link', () => {
   const other = schema.marks.link.create({ href: 'https://two.example' })
   // Positions 1-4 are "aa ", 4-7 "one", 7-11 " bb ", 11-14 "two".
   const twoLinks = () => mount(paragraph(text('aa '), text('one', link), text(' bb '), text('two', other)))
   const range = () => [view.state.selection.from, view.state.selection.to]
+  const select = (from, to) => view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)))
 
-  test('selects just the link that was clicked', () => {
+  test('leaves a wider selection alone, so Cut and Copy act on all of it', () => {
     twoLinks()
-    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 14)))
+    select(1, 14)
     const target = contextTarget(view, view.dom.querySelector('a'))
     expect(target).toEqual({ ...nothing, link: 'https://example.com/page', selection: true })
+    expect(range()).toEqual([1, 14])
+  })
+
+  test('selects just the clicked link when a link command is chosen, whatever was selected', () => {
+    twoLinks()
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    select(1, 14)
+    contextTarget(view, view.dom.querySelector('a'))
+    expect(selectContextLink()).toBe(true)
     expect(range()).toEqual([4, 7])
   })
 
-  test('keeps a selection within the link', () => {
+  test('selects the link when the caret is just after it', () => {
     twoLinks()
-    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 5, 6)))
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    select(7, 7)
     contextTarget(view, view.dom.querySelector('a'))
-    expect(range()).toEqual([5, 6])
+    expect(selectContextLink()).toBe(true)
+    expect(range()).toEqual([4, 7])
+  })
+
+  test('selects a selected word that reaches past a partial-word link', () => {
+    twoLinks()
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    select(2, 5)
+    contextTarget(view, view.dom.querySelector('a'))
+    selectContextLink()
+    expect(range()).toEqual([4, 7])
   })
 
   test('selects a whole link made of differently formatted runs', () => {
     const strong = schema.marks.strong.create()
     mount(paragraph(text('aa '), text('on', link), text('e', link, strong), text(' bb')))
-    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 10)))
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    select(1, 10)
     contextTarget(view, view.dom.querySelector('a'))
+    selectContextLink()
     expect(range()).toEqual([4, 7])
+  })
+
+  test('has no link to select after a click on something else', () => {
+    twoLinks()
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    contextTarget(view, view.dom.querySelector('a'))
+    contextTarget(view, view.dom.querySelector('p'))
+    select(1, 3)
+    expect(selectContextLink()).toBe(false)
+    expect(range()).toEqual([1, 3])
+  })
+})
+
+describe('the link commands in the context menu', () => {
+  const clickLink = () => {
+    mount(paragraph(text('aa '), text('one', link), text(' bb')))
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 7, 7)))
+    contextTarget(view, view.dom.querySelector('a'))
+  }
+
+  test('edit selects the link, then opens its dialog', () => {
+    clickLink()
+    const open = vi.spyOn(MU, 'openLinkDialog').mockImplementation(() => [view.state.selection.from, view.state.selection.to])
+    expect(editContextLink()).toEqual([4, 7])
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  test('remove selects the link, then removes it', () => {
+    clickLink()
+    const remove = vi.spyOn(MU, 'deleteLink').mockImplementation(() => [view.state.selection.from, view.state.selection.to])
+    expect(removeContextLink()).toEqual([4, 7])
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  test('a linked image is acted on as the click selected it', () => {
+    mount(paragraph(schema.nodes.image.create({ src: 'picture.png' }, null, [link])))
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    const open = vi.spyOn(MU, 'openLinkDialog').mockImplementation(() => true)
+    contextTarget(view, view.dom.querySelector('img'))
+    expect(view.state.selection instanceof NodeSelection).toBe(true)
+    expect(editContextLink()).toBe(true)
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(view.state.selection instanceof NodeSelection).toBe(true)
+  })
+
+  test('neither runs when the link is gone', () => {
+    clickLink()
+    view.dispatch(view.state.tr.removeMark(4, 7, schema.marks.link))
+    const open = vi.spyOn(MU, 'openLinkDialog').mockImplementation(() => true)
+    const remove = vi.spyOn(MU, 'deleteLink').mockImplementation(() => true)
+    expect(editContextLink()).toBe(false)
+    expect(removeContextLink()).toBe(false)
+    expect(open).not.toHaveBeenCalled()
+    expect(remove).not.toHaveBeenCalled()
+  })
+})
+
+describe('goToHeading', () => {
+  test('scrolls to the heading with the id', () => {
+    mount(schema.nodes.heading.create({ level: 1, id: 'h-intro' }, text('Intro')), paragraph(text('body')))
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    const heading = view.dom.querySelector('[id="h-intro"]')
+    heading.scrollIntoView = vi.fn()
+    expect(goToHeading('h-intro')).toBe(true)
+    expect(heading.scrollIntoView).toHaveBeenCalled()
+  })
+
+  test('does nothing when no heading has the id', () => {
+    mount(paragraph(text('body')))
+    vi.spyOn(MU, 'activeView').mockReturnValue(view)
+    expect(goToHeading('missing')).toBe(false)
   })
 })
 

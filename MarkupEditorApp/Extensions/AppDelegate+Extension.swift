@@ -123,14 +123,26 @@ extension AppDelegate {
 
     private func linkItems(for link: String) -> [NSMenuItem] {
         var items: [NSMenuItem] = []
-        // A link to a heading or a relative file has no address another app can open.
-        if let url = URL(string: link), url.scheme != nil {
+        if link.hasPrefix("#") {
+            if let id = javaScriptString(String(link.dropFirst())) {
+                items.append(contextItem("Go to Heading", #selector(runContextJS(_:)), "MU.goToHeading(\(id))"))
+            }
+        } else if let url = URL(string: link), url.scheme != nil, URLHelper.canOpen(url) {
+            // A relative link has no address another app can open.
             items.append(contextItem("Open Link", #selector(openContextLink(_:)), url))
         }
         items.append(contextItem("Copy Link", #selector(copyContextLink(_:)), link))
-        items.append(contextItem("Edit Link…", #selector(runContextJS(_:)), "MU.openLinkDialog()"))
-        items.append(contextItem("Remove Link", #selector(runContextJS(_:)), "MU.deleteLink()"))
+        // These select the whole link as they run, whatever was selected. Each must be one expression,
+        // since the editor runs it as the value of a return.
+        items.append(contextItem("Edit Link…", #selector(runContextJS(_:)), "MU.editContextLink()"))
+        items.append(contextItem("Remove Link", #selector(runContextJS(_:)), "MU.removeContextLink()"))
         return items
+    }
+
+    /// `value` as a JavaScript string literal, or nil if it cannot be encoded.
+    private func javaScriptString(_ value: String) -> String? {
+        guard let data = try? JSONEncoder().encode(value) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     private func clipboardItems(for target: ContextTarget?, webView: MarkupWKWebView) -> [NSMenuItem] {
@@ -190,8 +202,8 @@ extension AppDelegate {
     }
 
     @objc private func openContextLink(_ sender: NSMenuItem) {
-        guard let url = sender.representedObject as? URL else { return }
-        NSWorkspace.shared.open(url)
+        guard let url = sender.representedObject as? URL, URLHelper.canOpen(url) else { return }
+        URLHelper.open(url)
     }
 
     @objc private func copyContextLink(_ sender: NSMenuItem) {
