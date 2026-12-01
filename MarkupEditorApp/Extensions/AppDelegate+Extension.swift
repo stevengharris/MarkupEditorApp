@@ -55,8 +55,8 @@ extension AppDelegate {
             textView.pasteAsPlainText(sender)
             return
         }
-        guard !suggestionsState().sourceShowing, let webView = MarkupEditor.selectedWebView,
-              let text = NSPasteboard.general.string(forType: .string) else { return }
+        guard !suggestionsState().sourceShowing, documentWindowIsKey, let webView = MarkupEditor.selectedWebView,
+              let text = pasteboard.string(forType: .string) else { return }
         Task {
             // Without a selection in the document, as in the search field, the web view's own paste applies.
             guard await webView.getSelectionState().valid else {
@@ -147,14 +147,19 @@ extension AppDelegate {
 
     private func clipboardItems(for target: ContextTarget?, webView: MarkupWKWebView) -> [NSMenuItem] {
         let items = [
-            NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: ""),
-            NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: ""),
-            NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: ""),
+            NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"),
+            NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
+            NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"),
             contextItem("Paste and Match Style", #selector(pasteAndMatchStyle(_:)), nil),
         ]
+        // The shortcuts are the Edit menu's, shown here for reference.
+        items[3].keyEquivalent = "v"
+        items[3].keyEquivalentModifierMask = [.command, .option, .shift]
         // WebKit's menu does not validate its items, so what cannot be done is disabled here.
         let canCopy = target.map { $0.selection || $0.image } ?? true
         for item in items.prefix(2) { item.isEnabled = canCopy }
+        items[2].isEnabled = pasteboardHasContent
+        items[3].isEnabled = pasteboardHasText
         direct(items, to: webView)
         return items
     }

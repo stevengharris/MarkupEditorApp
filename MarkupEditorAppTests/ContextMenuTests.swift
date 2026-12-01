@@ -120,9 +120,17 @@ struct ContextMenuTests {
 
     @Test("Cut and Copy are disabled when nothing is selected", arguments: [false, true])
     func clipboardState(selection: Bool) throws {
+        delegate.pasteboard = privatePasteboard(string: "text")
         let items = try #require(sections(for: target(selection: selection)).first)
         #expect(items.map(\.isEnabled) == [selection, selection, true, true])
         #expect(items.prefix(3).allSatisfy { $0.target === webView })
+    }
+
+    @Test("The clipboard items show the Edit menu's shortcuts")
+    func clipboardShortcuts() throws {
+        let items = try #require(sections(for: target()).first)
+        #expect(items.map(\.keyEquivalent) == ["x", "c", "v", "v"])
+        #expect(items.map(\.keyEquivalentModifierMask) == [.command, .command, .command, [.command, .option, .shift]])
     }
 
     @Test("Pending suggestions add the Suggestions submenu")
@@ -192,6 +200,44 @@ struct ContextMenuTests {
             #expect(item?.action == #selector(AppDelegate.pasteAndMatchStyle(_:)))
             #expect(item?.target === delegate)
         }
+    }
+
+    private func privatePasteboard(string: String?) -> NSPasteboard {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name(UUID().uuidString))
+        pasteboard.clearContents()
+        if let string { pasteboard.setString(string, forType: .string) }
+        return pasteboard
+    }
+
+    @Test("Both paste items are disabled while the clipboard holds nothing to paste")
+    func pasteItemsNeedAClipboard() throws {
+        delegate.pasteboard = privatePasteboard(string: nil)
+        var items = try #require(sections(for: target()).first)
+        #expect(items.suffix(2).map(\.isEnabled) == [false, false])
+
+        delegate.pasteboard = privatePasteboard(string: "text")
+        items = try #require(sections(for: target()).first)
+        #expect(items.suffix(2).map(\.isEnabled) == [true, true])
+    }
+
+    @Test("An empty string on the clipboard is nothing to paste, but an image is")
+    func emptyStringClipboard() {
+        delegate.pasteboard = privatePasteboard(string: "")
+        #expect(!delegate.pasteboardHasText)
+        #expect(!delegate.pasteboardHasContent)
+        delegate.pasteboard.setData(Data([0, 1, 2]), forType: .png)
+        #expect(!delegate.pasteboardHasText)
+        #expect(delegate.pasteboardHasContent)
+    }
+
+    @Test("Paste and Match Style needs text on the clipboard")
+    func pasteAndMatchStyleNeedsText() {
+        delegate.pasteboard = privatePasteboard(string: nil)
+        #expect(!delegate.pasteboardHasText)
+        let item = NSMenuItem(title: "Paste and Match Style", action: #selector(AppDelegate.pasteAndMatchStyle(_:)), keyEquivalent: "")
+        #expect(!delegate.validateMenuItem(item))
+        delegate.pasteboard = privatePasteboard(string: "text")
+        #expect(delegate.pasteboardHasText)
     }
 
     @Test("Text is pasted as written, in a paragraph and in a code block")
