@@ -81,13 +81,49 @@ function linkRange(view, anchor) {
   return runs.find(run => run.from <= pos && pos < run.to) ?? null
 }
 
-/** Narrow a selection that reaches beyond the clicked link to that link, which is what its commands then act on. */
-function selectClickedLink(view, anchor) {
-  const { selection, doc } = view.state
-  const range = selection.empty ? null : linkRange(view, anchor)
-  if (!range || (selection.from >= range.from && selection.to <= range.to)) return
+/** The extent of the link last right-clicked, which the menu's link commands act on, or null. */
+let clickedLink = null
+
+/**
+ * Select the link last right-clicked, so a link command acts on the whole link whatever was selected or where the
+ * caret was. Cut, Copy and the like still act on the selection the click left.
+ *
+ * @returns {boolean} whether there was a link to select
+ */
+export function selectContextLink() {
+  const view = MU.activeView()
+  if (!view || !clickedLink) return false
+  // A clicked image or suggestion was selected by the click, which a link around it is already acted on through.
+  if (clickedLink.selected) return true
+  const { doc } = view.state
+  const { from, to } = clickedLink
+  // The document may have changed since the click.
+  if (to > doc.content.size || !doc.rangeHasMark(from, to, doc.type.schema.marks.link)) return false
   view.focus()
-  view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, range.from, range.to)))
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, from, to)))
+  return true
+}
+
+/** Open the dialog for the link last right-clicked. A single expression, as the menu runs it. */
+export function editContextLink() {
+  return selectContextLink() ? MU.openLinkDialog() : false
+}
+
+/** Remove the link last right-clicked. A single expression, as the menu runs it. */
+export function removeContextLink() {
+  return selectContextLink() ? MU.deleteLink() : false
+}
+
+/**
+ * Scroll to the heading with `id`, which is what a link to it goes to.
+ *
+ * @param {string} id
+ * @returns {boolean} whether there was such a heading
+ */
+export function goToHeading(id) {
+  const heading = [...(MU.activeView()?.dom.querySelectorAll('[id]') ?? [])].find(element => element.id === id)
+  heading?.scrollIntoView({ block: 'start' })
+  return heading != null
 }
 
 /** How far to either side of a caret, in pixels, a click still counts as being on it. */
@@ -126,9 +162,9 @@ function placeCaret(view, click) {
 
 /**
  * Describe what `element` is part of, for the context menu. A right-clicked image or suggestion is also
- * selected, so the menu's commands act on it, as is a link when more than the link was selected, and a block
- * a codeview draws in place of its source. Text fields and controls are reported only by their area, and the
- * selection is left alone.
+ * selected, so the menu's commands act on it, as is a block a codeview draws in place of its source. A
+ * right-clicked link is remembered for `selectContextLink`, which selects it when a link command is chosen.
+ * Text fields and controls are reported only by their area, and the selection is left alone.
  *
  * The area is `field` for a text field, `controls` for the editor's and codeviews' controls, `rendered` for what
  * a codeview draws in place of its source, and otherwise `document`.
@@ -142,6 +178,7 @@ function placeCaret(view, click) {
  */
 export function contextTarget(view, element, click) {
   const target = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false }
+  clickedLink = null
   if (!view || !element) return target
   if (!view.dom.contains(element)) {
     if (element.matches(TEXT_FIELD)) target.area = 'field'
@@ -161,13 +198,16 @@ export function contextTarget(view, element, click) {
   target.table = element.closest('td, th') !== null
   if (suggestion) {
     target.suggestion = true
+    if (anchor) clickedLink = { selected: true }
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, suggestion.from, suggestion.to)))
   } else if (imageAt !== null) {
     target.image = true
+    if (anchor) clickedLink = { selected: true }
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, imageAt)))
   } else {
+    // Read before placing the caret, which can redraw the anchor out of the document.
+    clickedLink = anchor?.isConnected ? linkRange(view, anchor) : null
     if (click) placeCaret(view, click)
-    if (anchor?.isConnected) selectClickedLink(view, anchor)
   }
   // The browser's selection can be ahead of the editor's right after a right-click.
   // Its text is checked because inside a shadow root it can claim to be collapsed when it is not.

@@ -15,7 +15,7 @@ import { makeInsertTableWithHeader } from "./tables.js"
 import { getSelectionBlockIndex, selectBlockIndex, blockIndexAtOffset, offsetForBlockIndex } from "./blocks.js"
 import { getBlocks } from "./doc-blocks.js"
 import { selectText } from "./select-text.js"
-import { installContextTargetReporting } from "./context-target.js"
+import { installContextTargetReporting, editContextLink, removeContextLink, goToHeading } from "./context-target.js"
 import { pasteLiteralText } from "./paste-literal.js"
 import { replaceBlocks } from "./replace-blocks.js"
 import {
@@ -54,6 +54,9 @@ MU.getBlocks = getBlocks
 MU.replaceBlocks = replaceBlocks
 MU.selectText = selectText
 MU.pasteLiteralText = pasteLiteralText
+MU.editContextLink = editContextLink
+MU.removeContextLink = removeContextLink
+MU.goToHeading = goToHeading
 MU.proposeEdits = proposeEdits
 MU.listSuggestions = listSuggestions
 MU.nextSuggestion = nextSuggestion
