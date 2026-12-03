@@ -38,6 +38,15 @@ struct ContextTargetReceiverTests {
         #expect(target?.area == .rendered)
     }
 
+    @Test("A report says whether the selection is in a code block, and may leave it out")
+    func codeBlock() {
+        let receiver = ContextTargetReceiver()
+        receiver.record(#"{"area":"document","link":null,"image":false,"table":false,"suggestion":false,"selection":false,"codeBlock":true}"#, at: now)
+        #expect(receiver.take(at: now)?.codeBlock == true)
+        receiver.record(message, at: now)
+        #expect(receiver.take(at: now)?.codeBlock == false)
+    }
+
     @Test("A report left from an earlier click is not used")
     func expired() {
         let receiver = ContextTargetReceiver()

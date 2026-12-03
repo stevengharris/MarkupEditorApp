@@ -264,8 +264,13 @@ table tr:nth-child(odd):not(:first-child) {
  */
 pre {
   min-height: 1.5em;
-  padding: 0.25em 0.75em;
+  padding: 0 0.75em;
   background-color: #f6f8fa;
+}
+/* The scrolling element is the code inside the pre. Its padding is above and below the text equally, so the text
+   stays centered and the scrollbar of a long line sits below the text, not over it where it would take right-clicks. */
+pre > code {
+  padding: 0.75em 0;
 }
 @media (prefers-color-scheme: dark) {
   pre {

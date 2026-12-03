@@ -60,6 +60,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var notificationCenter = NotificationCenter.default
     /// What Paste and Paste and Match Style read. A property so tests can keep it from the user's clipboard.
     var pasteboard = NSPasteboard.general
+
+    /// The context menu last shown for the editor.
+    weak var contextMenu: NSMenu?
     /// What the editor reports was right-clicked, for its context menu.
     let contextTargets = ContextTargetReceiver()
     private var actionsObserver: Task<Void, Never>?
@@ -734,6 +737,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let state = suggestionsState()
             // These commands act on the document view, which is not showing alongside the source view.
             guard !state.sourceShowing else { return false }
+            if let command = Self.editorCommandName(for: js), !MarkupEditor.selectionState.isEnabled(command) { return false }
             guard Self.suggestionCommands.contains(js) else { return true }
             guard state.enabled && state.pending > 0 else { return false }
             return state.selected || !Self.selectedSuggestionCommands.contains(js)
@@ -741,6 +745,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     // MARK: - Insert menu via executeJavaScript
+
+    /// The name the editor reports in its disabled commands for a menu item's JavaScript, or nil if it reports none.
+    static func editorCommandName(for js: String) -> String? {
+        if js.hasPrefix("MU.insertTable(") { return "tableCreate" }
+        if js.hasPrefix("MU.addRow(") || js.hasPrefix("MU.addCol(") || js.hasPrefix("MU.deleteTableArea(") || js.hasPrefix("MU.borderTable(") { return "tableEdit" }
+        switch js {
+        case "MU.openImageDialog()": return "image"
+        case "MU.insertHRule()": return "hrule"
+        case "MU.addHeader()": return "tableHeader"
+        default: return nil
+        }
+    }
 
     /// Execute a JavaScript command on the selected MarkupWKWebView.
     /// Menu items store their JS command string in representedObject.

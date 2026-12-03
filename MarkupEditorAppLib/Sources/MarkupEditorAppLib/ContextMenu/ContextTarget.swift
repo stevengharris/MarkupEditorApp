@@ -23,13 +23,32 @@ public struct ContextTarget: Decodable, Equatable, Sendable {
     public let suggestion: Bool
     /// Something is selected.
     public let selection: Bool
+    /// The selection starts in a code block, where text formatting does not apply.
+    public let codeBlock: Bool
 
-    public init(area: Area = .document, link: String?, image: Bool, table: Bool, suggestion: Bool, selection: Bool) {
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        area = try values.decode(Area.self, forKey: .area)
+        link = try values.decodeIfPresent(String.self, forKey: .link)
+        image = try values.decode(Bool.self, forKey: .image)
+        table = try values.decode(Bool.self, forKey: .table)
+        suggestion = try values.decode(Bool.self, forKey: .suggestion)
+        selection = try values.decode(Bool.self, forKey: .selection)
+        codeBlock = try values.decodeIfPresent(Bool.self, forKey: .codeBlock) ?? false
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case area, link, image, table, suggestion, selection, codeBlock
+    }
+
+    public init(area: Area = .document, link: String?, image: Bool, table: Bool, suggestion: Bool, selection: Bool,
+                codeBlock: Bool = false) {
         self.area = area
         self.link = link
         self.image = image
         self.table = table
         self.suggestion = suggestion
         self.selection = selection
+        self.codeBlock = codeBlock
     }
 }
