@@ -18,6 +18,8 @@ struct WelcomeView: View {
         case thanks, editing, plugins
     }
 
+    // Every page has exactly this width, so one with a wider minimum cannot push the others off-center.
+    private let pageWidth: CGFloat = 420
     @State private var page = Page.thanks
     @State private var plugins = PluginsWelcomeModel()
     // Fixed when the welcome is created, so the text and Next behavior can't change mid-display.
@@ -29,15 +31,19 @@ struct WelcomeView: View {
             // All pages stay in the layout so the window is always as tall as the tallest one.
             ZStack {
                 ThanksView(variant: BuildVariant.current, expirationDate: expirationDate, isExpired: isExpired)
+                    .frame(width: pageWidth)
                     .pageVisibility(page == .thanks)
                 // The pages with a description and a box are aligned at the top, so their text lines up.
                 EditingWelcomeView()
+                    .frame(width: pageWidth)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .pageVisibility(page == .editing)
                 PluginsWelcomeView(model: plugins)
+                    .frame(width: pageWidth)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .pageVisibility(page == .plugins)
             }
+            .frame(width: pageWidth)
             HStack {
                 Button("Next") {
                     if isExpired {

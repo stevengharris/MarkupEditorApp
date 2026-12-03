@@ -535,7 +535,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let developMenu = NSMenu(title: "Develop")
         developMenu.addItem(NSMenuItem(title: "Clear UserDefaults", action: #selector(clearUserDefaults(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Clear Cache Directory", action: #selector(clearCacheDir(_:)), keyEquivalent: ""))
-        developMenu.addItem(NSMenuItem(title: "Reset Welcome", action: #selector(resetWelcome(_:)), keyEquivalent: ""))
+        developMenu.addItem(NSMenuItem(title: "Show Welcome", action: #selector(resetWelcome(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Set Eval Expired", action: #selector(setExpired(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Set Eval Unexpired", action: #selector(setUnexpired(_:)), keyEquivalent: ""))
         developMenuItem.submenu = developMenu

@@ -19,10 +19,13 @@ struct ThanksView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
             Image("AppLogo")
                 .resizable().scaledToFit().frame(width: 60, height: 60)
+                .frame(maxWidth: .infinity)
             Text("Thanks for installing MarkupEditor v\(BuildVariant.version). ")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
             switch variant {
             case .evaluation where isExpired:
                 Text(
@@ -40,8 +43,12 @@ struct ThanksView: View {
                 Text(
                     "This is a Development version built from source. To support MarkupEditor development and get automatic updates, subscribe at https://markupeditor.app/downloads.")
             }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     
 }

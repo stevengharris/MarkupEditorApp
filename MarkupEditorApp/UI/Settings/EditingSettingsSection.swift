@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// The editing preferences: spelling, predictive text, Writing Tools, and document width. Shared by the
+/// The editing preferences: spelling, predictive text, Writing Tools, document width, and the default app for Markdown
+/// files. Shared by the
 /// Settings window and the Welcome flow, each of which supplies the surrounding `Form`.
 struct EditingSettingsSection: View {
 
@@ -16,18 +17,21 @@ struct EditingSettingsSection: View {
             }
             Text("Present small popup with a correction while typing.")
                 .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(.secondary)
             LabeledContent("Predictive text:") {
                 Toggle("Inline while typing", isOn: inlinePredictionsBinding())
             }
             Text("Present light text predictions inline while typing.")
                 .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(.secondary)
             LabeledContent("Writing Tools:") {
                 Toggle("Offer Apple Intelligence", isOn: writingToolsBinding())
             }
             Text("Show the Proofread, Rewrite, and Compose popup on selected text.")
                 .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(.secondary)
             LabeledContent("Document width:") {
                 HStack(spacing: 4) {
@@ -42,7 +46,9 @@ struct EditingSettingsSection: View {
             .padding(EdgeInsets(top: 2, leading: 0, bottom: 0, trailing: 0))
             Text("Max width of centered column holding the document.")
                 .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(.secondary)
+            DefaultMarkdownEditorRow()
         }
     }
 

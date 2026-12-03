@@ -284,6 +284,7 @@ struct MarkupDocumentView: View {
         .task {
             for await _ in NotificationCenter.default.notifications(named: .resetWelcome) {
                 hasSeenWelcome = false
+                openWindow(id: "welcome")
             }
         }
         .task {
