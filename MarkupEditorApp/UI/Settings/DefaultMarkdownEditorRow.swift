@@ -24,6 +24,11 @@ struct DefaultMarkdownEditorRow: View {
             }
     }
 
+    /// Declining the system confirmation surfaces as one of these rather than as a distinct error.
+    private static func isDeclined(_ error: CocoaError) -> Bool {
+        error.code == .userCancelled || error.code == .fileReadUnknown
+    }
+
     /// Reads the system's current setting. The checkbox changes only once the system has, so a declined
     /// confirmation leaves it as it was.
     private func defaultBinding() -> Binding<Bool> {
@@ -37,6 +42,9 @@ struct DefaultMarkdownEditorRow: View {
                         } else {
                             try await DefaultMarkdownApp.relinquish()
                         }
+                        errorMessage = nil
+                    } catch let error as CocoaError where Self.isDeclined(error) {
+                        // The user declined the system confirmation, which leaves the setting as it was.
                         errorMessage = nil
                     } catch {
                         errorMessage = "Could not change the default app: \(error.localizedDescription)"
