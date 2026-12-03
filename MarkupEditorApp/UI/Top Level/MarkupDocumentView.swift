@@ -1301,6 +1301,32 @@ struct MarkupDocumentView: View {
 
 extension MarkupDocumentView: MarkupDelegate {
 
+    func markupCanDrop(_ view: MarkupWKWebView, fileURL: URL) -> Bool {
+        DropRoute.for(fileURL) != .unsupported
+    }
+
+    func markupDrop(_ view: MarkupWKWebView, fileURL: URL, at point: CGPoint) -> Bool {
+        switch DropRoute.for(fileURL) {
+        case .document:
+            Task {
+                guard await checkSave() else { return }
+                await openDocument(at: fileURL)
+            }
+            return true
+        case .image:
+            view.moveSelection(toPoint: point) { moved in
+                // A drop that is not over the document would otherwise replace whatever is selected.
+                guard moved else { return }
+                let accessing = fileURL.startAccessingSecurityScopedResource()
+                defer { if accessing { fileURL.stopAccessingSecurityScopedResource() } }
+                markupImageToAdd(view, url: fileURL)
+            }
+            return true
+        case .unsupported:
+            return false
+        }
+    }
+
     func markupDidLoad(_ view: MarkupWKWebView, handler: (()->Void)?) {
         Task { await AppControl.shared.refreshPendingSuggestions(in: view) }
         MarkupEditor.selectedWebView = view

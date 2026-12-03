@@ -16,6 +16,7 @@ import { getSelectionBlockIndex, selectBlockIndex, blockIndexAtOffset, offsetFor
 import { getBlocks } from "./doc-blocks.js"
 import { selectText } from "./select-text.js"
 import { installContextTargetReporting, editContextLink, removeContextLink, goToHeading } from "./context-target.js"
+import { installNativeImageDrag, installSmallImageDragPreview } from "./image-drag.js"
 import { pasteLiteralText } from "./paste-literal.js"
 import { replaceBlocks } from "./replace-blocks.js"
 import {
@@ -28,6 +29,8 @@ MU.registerDelegate(new MarkupEditorDelegate())
 
 // The app's context menu depends on knowing what was right-clicked before it opens.
 installContextTargetReporting(document)
+installNativeImageDrag(document)
+installSmallImageDragPreview(document)
 
 MU.getMarkdown = getMarkdown
 MU.exportMarkdown = exportMarkdown
