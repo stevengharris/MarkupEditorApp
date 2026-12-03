@@ -11,7 +11,7 @@ import WebKit
 @testable import MarkupEditorApp
 
 @MainActor
-@Suite
+@Suite(.serialized)
 struct ContextMenuTests {
 
     private let delegate = AppDelegate()
@@ -138,14 +138,50 @@ struct ContextMenuTests {
         #expect(items.map(\.keyEquivalentModifierMask) == [.command, .command, .command, [.command, .option, .shift]])
     }
 
-    @Test("Text formatting is disabled in a code block, and the clipboard items are not", arguments: [false, true])
-    func formatInCodeBlock(codeBlock: Bool) {
-        let items = sections(for: target(codeBlock: codeBlock)).flatMap { $0 }
-        let formatting: Set<String> = ["Bold", "Italic", "Underline", "Code", "Strikethrough", "Subscript", "Superscript"]
-        let marks = items.filter { formatting.contains($0.title) }
-        #expect(marks.map(\.title) == ["Bold", "Italic", "Code", "Strikethrough"])
-        #expect(marks.map(\.isEnabled) == Array(repeating: !codeBlock, count: marks.count))
-        #expect(items.first { $0.title == "Paste" }?.isEnabled == true)
+    @Test("Menu items that run editor JavaScript follow the commands the editor reports as not applying")
+    func editorReportedCommands() {
+        func items(in menu: NSMenu) -> [NSMenuItem] {
+            menu.items.flatMap { [$0] + ($0.submenu.map(items(in:)) ?? []) }
+        }
+        let expected = [
+            "MU.openImageDialog()": "image", "MU.insertHRule()": "hrule", "MU.insertTable(1, 1)": "tableCreate",
+            "MU.addRow(\"BEFORE\")": "tableEdit", "MU.addCol(\"AFTER\")": "tableEdit", "MU.deleteTableArea(\"ROW\")": "tableEdit",
+            "MU.borderTable(\"none\")": "tableEdit", "MU.addHeader()": "tableHeader",
+        ]
+        let commands = items(in: delegate.buildMenu()).filter { expected.keys.contains($0.representedObject as? String ?? "") }
+        #expect(Set(commands.compactMap { $0.representedObject as? String }) == Set(expected.keys))
+        defer { MarkupEditor.selectionState.disabledCommands = [] }
+        for command in Set(expected.values) {
+            MarkupEditor.selectionState.disabledCommands = [command]
+            for item in commands {
+                let js = item.representedObject as? String ?? ""
+                #expect(delegate.validateMenuItem(item) == (expected[js] != command), "\(js) with \(command) disabled")
+            }
+        }
+        MarkupEditor.selectionState.disabledCommands = []
+        #expect(commands.allSatisfy { delegate.validateMenuItem($0) })
+    }
+
+    @Test("Items follow the commands the editor reports as not applying, as the selection changes")
+    func followsSelectionState() {
+        defer { MarkupEditor.selectionState.disabledCommands = [] }
+        func items(in menu: NSMenu) -> [NSMenuItem] {
+            menu.items.flatMap { [$0] + ($0.submenu.map(items(in:)) ?? []) }
+        }
+        let titles = ["Bold", "Strikethrough", "Link", "Image", "Outdent", "Header 2", "Italic", "Horizontal Rule"]
+        MarkupEditor.selectionState.disabledCommands = ["bold", "strikethrough", "link", "image", "outdent", "h2"]
+        let menu = NSMenu()
+        delegate.applyContextMenu(to: menu, for: target(), toolbar: ToolbarConfig.fromDefaults(), webView: webView, includesInspector: false)
+        delegate.contextMenu = menu
+        delegate.refreshContextMenu()
+        let all = items(in: menu)
+        func state() -> [Bool] { titles.map { title in all.first { $0.title == title }?.isEnabled ?? false } }
+        #expect(!menu.autoenablesItems)
+        #expect(state() == [false, false, false, false, false, false, true, true])
+        // The selection moves while the menu is open.
+        MarkupEditor.selectionState.disabledCommands = ["italic"]
+        delegate.refreshContextMenu()
+        #expect(state() == [true, true, true, true, true, true, false, true])
     }
 
     @Test("Pending suggestions add the Suggestions submenu")
@@ -304,6 +340,7 @@ struct ContextMenuTests {
     @Test("Menu bar commands that act on the document view are disabled in the source view", arguments: [true, false])
     func editorCommands(sourceShowing: Bool) {
         delegate.suggestionsState = { (enabled: false, sourceShowing: sourceShowing, pending: 0, selected: false) }
+        MarkupEditor.selectionState.disabledCommands = []
         func items(in menu: NSMenu) -> [NSMenuItem] {
             menu.items.flatMap { [$0] + ($0.submenu.map(items(in:)) ?? []) }
         }

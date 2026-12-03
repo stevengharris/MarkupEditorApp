@@ -20,6 +20,23 @@ extension AppDelegate {
         #endif
         applyContextMenu(to: menu, for: contextTargets.take(), toolbar: ToolbarConfig.fromDefaults(), webView: webView,
                          includesInspector: includesInspector)
+        contextMenu = menu
+        refreshContextMenu()
+    }
+
+    /// Make the open context menu's items follow the editor's selection state.
+    func refreshContextMenu() {
+        guard let menu = contextMenu else { return }
+        refreshEditorCommands(in: menu.items, disabled: MarkupEditor.selectionState.disabledCommands)
+    }
+
+    /// Set whether the items, and those in their submenus, that run a command the editor reports on are enabled.
+    func refreshEditorCommands(in items: [NSMenuItem], disabled: Set<String>) {
+        for item in items {
+            if let submenu = item.submenu { refreshEditorCommands(in: submenu.items, disabled: disabled) }
+            let command = (item.representedObject as? String).flatMap(Self.editorCommandName(for:)) ?? MarkupWKWebView.commandName(for: item.action)
+            if let command { item.isEnabled = !disabled.contains(command) }
+        }
     }
 
     /// Change `menu`, as WebKit made it, into the one for a click on `target`.
@@ -31,6 +48,9 @@ extension AppDelegate {
         case .controls:
             ContextMenuLayout.clear(menu, includesInspector: includesInspector)
         case .document, .rendered, nil:
+            // The menu is not validated as it opens: its items follow the editor's selection state, as it is when the menu is built
+            // and as it changes while the menu is open.
+            menu.autoenablesItems = false
             let sections = contextMenuSections(for: target, toolbar: toolbar, webView: webView)
             ContextMenuLayout.apply(to: menu, sections: sections, includesInspector: includesInspector)
         }
@@ -94,15 +114,6 @@ extension AppDelegate {
         if let formatMenu = buildFormatMenu(from: toolbar) {
             let formatItems = detachedItems(of: formatMenu)
             direct(formatItems, to: webView)
-            // Text formatting does not apply in a code block.
-            if target?.codeBlock == true {
-                let textFormatting: Set<Selector> = [
-                    #selector(MarkupWKWebView.bold), #selector(MarkupWKWebView.italic), #selector(MarkupWKWebView.underline),
-                    #selector(MarkupWKWebView.code), #selector(MarkupWKWebView.strike),
-                    #selector(MarkupWKWebView.subscriptText), #selector(MarkupWKWebView.superscript),
-                ]
-                for item in formatItems where item.action.map(textFormatting.contains) == true { item.isEnabled = false }
-            }
             sections += formatItems.split { $0.isSeparatorItem }.map { Array($0) }
         }
         sections.append(documentItems())

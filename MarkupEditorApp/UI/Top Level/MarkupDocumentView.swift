@@ -1383,6 +1383,7 @@ extension MarkupDocumentView: MarkupDelegate {
 
     /// Rejecting or navigating suggestions from their widgets changes no text, so a selection change is when to look again.
     func markupSelectionChanged(_ view: MarkupWKWebView) {
+        AppDelegate.shared?.refreshContextMenu()
         Task { await AppControl.shared.refreshPendingSuggestions(ifPending: true) }
     }
 
