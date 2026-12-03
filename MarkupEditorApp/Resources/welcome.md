@@ -1,6 +1,6 @@
 # Welcome to MarkupEditor
 
-This is a sample document you can use to try out the editor when you open it for the first time. Feel free to edit it. Or, just scan through it for more information before opening a file (`File->Open` or ⌘+O) or creating a new one (`File->New` or ⌘+N).
+This is a sample document you can use to try out the editor when you open it for the first time. Feel free to edit it. Or, just scan through it for more information before opening a file (`File>Open` or `⌘O`) or creating a new one (`File>New` or `⌘N`).
 
 ## Demos
 
@@ -13,11 +13,11 @@ This is a sample document you can use to try out the editor when you open it for
 
 Other areas you might want to explore:
 
-* Settings (⌘+,) let you customize the editor's behavior and look, and for subscribers, gives you access to automated updates.
+* Settings (`⌘,`) let you customize the editor's behavior and look, and for subscribers, gives you access to automated updates.
 * The right side panel provides access to:
-  * **The log**. Shows what you did in this editing session, including any warnings/errors that might occur.
-  * **The plugin catalog**. See what plugins you have installed and add new ones.
-  * **Templates**. Add your own templates for the types of documents you work with routinely, then use File -> New from template.
+  * **Log**. Shows what you did in this editing session, including any warnings/errors that might occur.
+  * **Plugins**. See what plugins you have installed and add new ones.
+  * **Tools**. Add your own *templates* for the types of documents you work with routinely and then use `File>New from template`. Add [macOS Shortcuts](https://support.apple.com/guide/shortcuts-mac/intro-to-shortcuts-apdf22b0444c/mac) and then use `File>Run Shortcut`.
 
 ## Source and Issues
 
