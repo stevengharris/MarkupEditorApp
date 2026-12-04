@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// Stand-in for hiutil: records its arguments and creates the index file it was asked for.
+import fs from 'node:fs'
+
+const args = process.argv.slice(2)
+if (process.env.FAKE_HIUTIL_LOG) fs.appendFileSync(process.env.FAKE_HIUTIL_LOG, JSON.stringify(args) + '\n')
+const at = args.indexOf('-Caf')
+if (at >= 0) fs.writeFileSync(args[at + 1], 'index')
+if (process.env.FAKE_HIUTIL_STDERR) process.stderr.write(process.env.FAKE_HIUTIL_STDERR + '\n')
+if (process.env.FAKE_HIUTIL_FAIL) process.exit(1)

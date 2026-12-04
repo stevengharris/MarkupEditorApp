@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; }
+body { display: flex; margin: 0; font: 13px -apple-system, sans-serif; }
+#sidebar { width: 200px; padding: 12px; box-sizing: border-box; flex: none; }
+#sidebar h2 { font-size: 11px; text-transform: uppercase; margin: 12px 0 4px; opacity: 0.6; }
+#sidebar ul { list-style: none; margin: 0; padding: 0; }
+#sidebar a { display: block; padding: 2px 0; text-decoration: none; }
+main { flex: 1; padding: 12px 24px; max-width: 720px; }
+img { max-width: 100%; }
