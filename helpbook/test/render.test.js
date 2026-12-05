@@ -106,6 +106,15 @@ describe('buildPages: links', () => {
         expect(out).toContain('href="b.html#part"')
     })
 
+    it('percent-encodes a page name with a space or non-ASCII character in the output href', () => {
+        write('content/guide/a.md', page('A', 1, '[b](my%20page.md#part)\n[c](caf%C3%A9.md)'))
+        write('content/guide/my page.md', page('B', 2, '# Part'))
+        write('content/guide/café.md', page('C', 3, '# C'))
+        const out = html(build().files, 'guide/a.html')
+        expect(out).toContain('href="my%20page.html#part"')
+        expect(out).toContain('href="caf%C3%A9.html"')
+    })
+
     it('resolves a link across sections and leaves external links alone', () => {
         write('content/guide/a.md', page('A', 1, '[o](../other/o.md)\n[w](https://example.com/x.md)'))
         write('content/other/o.md', page('O', 1, '# O'))

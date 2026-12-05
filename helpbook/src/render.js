@@ -75,7 +75,7 @@ function rewriteLinks(page, html, byHtml, lineOf) {
             }
             targetHtml = htmlOf(path.posix.join(path.posix.dirname(page.path), file))
             if (!byHtml.has(targetHtml)) throw new BookError(page.path, line, `link to a page that does not exist: ${href}`)
-            shown = file.replace(/\.md$/i, '.html')
+            shown = file.replace(/\.md$/i, '.html').split('/').map(encodeURIComponent).join('/')
         }
         if (fragment && !byHtml.get(targetHtml).ids.includes(fragment)) {
             throw new BookError(page.path, line, `link to a heading that does not exist: ${href}`)

@@ -1462,12 +1462,60 @@ extension MarkupDocumentView: MarkupDelegate {
     /// The "#..." convention is specific to how this app represents internal links in Markdown, so
     /// this stays app-side rather than in MarkupEditor's own default MarkupDelegate implementation.
     func markupLinkSelected(_ view: MarkupWKWebView?, selectionState: SelectionState) {
+        // A link to another Markdown page opens in the editor, never in a browser. A plain click only
+        // places the cursor in the link, so the page opens on Option-click.
+        if let href = selectionState.href, let documentURL = document.url,
+           let page = LinkTarget.resolve(href: href, from: documentURL) {
+            if NSEvent.modifierFlags.contains(.option) {
+                Task { await openLinkedPage(page, from: documentURL) }
+            }
+            return
+        }
         guard
             let href = selectionState.href,
             !href.hasPrefix("#"),
             let url = URL(string: href),
             URLHelper.canOpen(url) else { return }
         URLHelper.open(url)
+    }
+
+    /// Opens the page a relative link names in the editor, after the same unsaved-changes check as Open.
+    /// Access to the page's folder is asked for first, so cancelling that leaves the document as it is.
+    private func openLinkedPage(_ page: URL, from documentURL: URL) async {
+        guard grantAccess(to: page, near: documentURL) else { return }
+        guard FileManager.default.fileExists(atPath: page.path(percentEncoded: false)) else {
+            reportFailure("The linked page could not be found.", detail: page.path(percentEncoded: false))
+            return
+        }
+        guard await checkSave() else { return }
+        await openDocument(at: page)
+    }
+
+    /// True when the app can read `page`: it is in a folder already granted, or the user grants one that holds
+    /// it. The panel starts at the folder that holds both `page` and the open document, and the choice is
+    /// remembered. Access is left open so the page can be saved after it is opened.
+    private func grantAccess(to page: URL, near documentURL: URL) -> Bool {
+        if MarkupDocument.isAppOwned(page) { return true }
+        let grants = GrantedFolders()
+        if let granted = grants.covering(page) {
+            _ = granted.startAccessingSecurityScopedResource()
+            return true
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = LinkTarget.commonFolder(of: documentURL, and: page)
+        panel.prompt = "Allow"
+        panel.message = "MarkupEditor needs access to the folder that holds the linked page. Pages in this folder and below will then open without asking."
+        guard panel.runModal() == .OK, let folder = panel.url else { return false }
+        guard PathContainment.isInside(page, of: folder) else {
+            reportFailure("That folder does not hold the linked page.", detail: page.path(percentEncoded: false))
+            return false
+        }
+        grants.add(folder)
+        _ = folder.startAccessingSecurityScopedResource()
+        return true
     }
 
     func markupPluginsDidLoad(_ view: MarkupWKWebView, plugins: [[String: String]]) {
