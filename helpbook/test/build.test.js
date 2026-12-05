@@ -179,7 +179,7 @@ describe('source hash', () => {
         expect(hash()).not.toBe(afterPage)
     })
 
-    it('does not change after edits outside the source, to README.md, tests, node_modules or dot files', () => {
+    it('does not change after edits outside the source, to README.md, tests, node_modules, dot files or the two shell scripts', () => {
         const before = hash()
         write('elsewhere/file.txt', 'changed')
         write('docs/help/README.md', 'changed')
@@ -187,6 +187,8 @@ describe('source hash', () => {
         write('helpbook/test/t.test.js', 'changed')
         write('helpbook/node_modules/m/i.js', 'changed')
         write('helpbook/.hidden', 'junk')
+        write('helpbook/copy-book.sh', 'changed')
+        write('helpbook/shortcut-build.sh', 'changed')
         write('helpbook/default.profraw', 'coverage')
         write('docs/help/content/guide/default.profraw', 'coverage')
         expect(hash()).toBe(before)
@@ -321,7 +323,7 @@ describe('--dev', () => {
         expect(plistValue('MEBookSourceHash')).toBe(plain)
     })
 
-    it('removes older dev entries from the helpd cache and stops helpd', () => {
+    it('removes older dev entries from the helpd cache and stops no process', () => {
         write('x', 'x', path.join(cache(), 'Generated/com.stevengharris.MarkupEditorApp.help.dev20260101000000*0.9.15'))
         write('x', 'x', path.join(cache(), 'Generated/com.apple.other*1'))
         write('x', 'x', path.join(cache(), 'com.stevengharris.MarkupEditorApp.help'))
@@ -329,7 +331,7 @@ describe('--dev', () => {
         expect(fs.existsSync(path.join(cache(), 'Generated/com.stevengharris.MarkupEditorApp.help.dev20260101000000*0.9.15'))).toBe(false)
         expect(fs.existsSync(path.join(cache(), 'Generated/com.apple.other*1'))).toBe(true)
         expect(fs.existsSync(path.join(cache(), 'com.stevengharris.MarkupEditorApp.help'))).toBe(true)
-        expect(killed).toEqual(['helpd'])
+        expect(killed).toEqual([])
     })
 
     it('does not use a dev identifier without the flag', () => {

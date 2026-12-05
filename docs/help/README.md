@@ -90,15 +90,22 @@ The result is `build/help/MarkupEditor.help`. Options:
 
 Exit status: 0 on success, 1 for a problem in the book, 2 for a missing prerequisite (`markup`, `hiutil`, or Node outside `^24.15.0`) or a bad option.
 
-The book's version is the build date, shown on its front page. The book records a hash of this folder (except this README) and of `helpbook/`. A release build of the app refuses a book whose hash differs from the source as it is now, so rebuild after any edit here or in `helpbook/`.
+The book's version is the build date, shown on its front page. The book records a hash of this folder (except this README) and of `helpbook/` (except its tests, `node_modules`, `copy-book.sh` and `shortcut-build.sh`). A release build of the app refuses a book whose hash differs from the source as it is now, so rebuild after any edit here or in `helpbook/`.
 
 ## Seeing an edit in Help
 
 Help keeps its own copy of a book and does not notice an edit to a book with the same identifier. To see an edit:
 
-1. Quit the Help viewer.
-2. `node helpbook/build.mjs --dev`
-3. Build and run the app from Xcode. A Debug build copies the book in and warns that it is a development book; that is expected.
+1. Build a development book: `node helpbook/build.mjs --dev`, or run the Build Help book Shortcut (below) on the saved page.
+2. Build and run the app from Xcode. A Debug build copies the book in.
+3. With the app running, restart `helpd`: run `killall helpd` in a terminal, or run the Restart Help daemon Shortcut (below) from File > Run Shortcut.
 4. Open Help > MarkupEditor Help.
 
-`--dev` gives the book a new identifier each time, removes the previous development books from the cache and stops `helpd`, so Help registers the new one. Never ship a book built with `--dev`: a release build refuses it.
+Step 3 has to come after the app has launched. Stopping `helpd` before the app launches leaves Help blank, and the app cannot do it itself because it is sandboxed. The build tooling never stops `helpd`, so this step is yours.
+
+**The Shortcuts are not in the repository.** They run scripts with paths on your machine, so create them in the Shortcuts app and choose them in Tools > Shortcuts with the + button (see the Shortcuts help for the settings a script Shortcut needs). Each is one Run Shell Script action:
+
+- Build Help book, with Pass Input set to as arguments: `/bin/sh /full/path/to/helpbook/shortcut-build.sh "$1" --dev`
+- Restart Help daemon: `killall helpd`
+
+`--dev` gives the book a new identifier each time and removes the previous development books from the Help cache. It stops no process: if Help does not show the new book, quit the Help viewer and open Help again, or run `node helpbook/build.mjs --flush`, which also ends `helpd`. Never ship a book built with `--dev`: a release build refuses it.

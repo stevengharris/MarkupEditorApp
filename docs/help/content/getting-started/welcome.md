@@ -7,4 +7,4 @@ description: A first page.
 
 # Welcome to MarkupEditor
 
-This is baby's first help book page.
+This is baby's first help book page. Now baby needs to grow up.

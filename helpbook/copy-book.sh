@@ -42,9 +42,12 @@ fi
 
 plist="$src/Contents/Info.plist"
 identifier=$(plutil -extract CFBundleIdentifier raw "$plist" 2>/dev/null || true)
-case "$identifier" in
-    *.dev*) problem "the book was built with --dev; rebuild it without" ;;
-esac
+# A --dev book is the Debug edit loop's normal state; any other configuration refuses it.
+if [ "$CONFIGURATION" != "Debug" ]; then
+    case "$identifier" in
+        *.dev*) problem "the book was built with --dev; rebuild it without" ;;
+    esac
+fi
 
 book_hash=$(plutil -extract MEBookSourceHash raw "$plist" 2>/dev/null || true)
 if node=$(find_node); then

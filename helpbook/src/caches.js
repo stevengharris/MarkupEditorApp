@@ -19,9 +19,8 @@ export function flushCaches(home, kill) {
     kill(['helpd', 'tipsd', 'Tips'])
 }
 
-// Removes the cache entries of earlier development builds, then stops helpd so the next Help open
-// registers the new book.
-export function dropDevBooks(home, kill) {
+// Removes the cache entries of earlier development builds. No process is stopped.
+export function dropDevBooks(home) {
     const walk = (dir, depth) => {
         if (depth > 3 || !fs.existsSync(dir)) return
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -31,5 +30,4 @@ export function dropDevBooks(home, kill) {
         }
     }
     walk(path.join(home, 'Library/Caches/com.apple.helpd'), 0)
-    kill(['helpd'])
 }

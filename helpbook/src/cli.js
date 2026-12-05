@@ -135,7 +135,7 @@ function build(options, deps) {
         fs.rmSync(bundle, { recursive: true, force: true })
         throw error
     }
-    if (options.dev) dropDevBooks(deps.home, deps.kill)
+    if (options.dev) dropDevBooks(deps.home)
     if (options.flush) flushCaches(deps.home, deps.kill)
 }
 

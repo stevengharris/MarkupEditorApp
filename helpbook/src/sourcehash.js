@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 // Files whose change makes a built book stale: the book source and the build's code. Dot names
-// and *.profraw are skipped everywhere, README.md at the top of the source, and node_modules and test in the code.
+// and *.profraw are skipped everywhere, README.md at the top of the source, and node_modules, test and the two shell scripts, which do not shape the book, in the code.
 function listFiles(dir, prefix, skip) {
     const found = []
     const walk = (current, rel) => {
@@ -30,7 +30,7 @@ const length = n => {
 export function sourceHash(repoRoot, sourceDir) {
     const files = [
         ...listFiles(sourceDir, 'docs/help', new Set(['README.md'])),
-        ...listFiles(path.join(repoRoot, 'helpbook'), 'helpbook', new Set(['node_modules', 'test'])),
+        ...listFiles(path.join(repoRoot, 'helpbook'), 'helpbook', new Set(['node_modules', 'test', 'copy-book.sh', 'shortcut-build.sh'])),
     ].map(f => ({ ...f, keyBytes: Buffer.from(f.key) }))
     files.sort((a, b) => Buffer.compare(a.keyBytes, b.keyBytes))
     const hash = crypto.createHash('sha256')

@@ -93,9 +93,12 @@ describe.skipIf(!hasPlutil)('copy-book.sh', () => {
         expect(r.output).toMatch(/--dev/)
     })
 
-    it('warns in Debug for a --dev book', () => {
+    it('copies a --dev book in Debug without a warning or an error', () => {
         makeBook({ identifier: 'com.stevengharris.MarkupEditorApp.help.dev20261204090807' })
-        expect(copy('Debug').output).toMatch(/warning: .*--dev/)
+        const r = copy('Debug')
+        expect(r.status).toBe(0)
+        expect(r.output).not.toMatch(/warning|error/)
+        expect(fs.existsSync(path.join(target, 'Contents/Resources/MarkupEditor.help'))).toBe(true)
     })
 
     describe('when the source hash cannot be computed', () => {
