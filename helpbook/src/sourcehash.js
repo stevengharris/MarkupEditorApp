@@ -30,7 +30,7 @@ const length = n => {
 export function sourceHash(repoRoot, sourceDir) {
     const files = [
         ...listFiles(sourceDir, 'docs/help', new Set(['README.md'])),
-        ...listFiles(path.join(repoRoot, 'helpbook'), 'helpbook', new Set(['node_modules', 'test', 'copy-book.sh', 'shortcut-build.sh'])),
+        ...listFiles(path.join(repoRoot, 'helpbook'), 'helpbook', new Set(['node_modules', 'test', 'copy-book.sh', 'reload-help.sh', 'shortcut-build.sh'])),
     ].map(f => ({ ...f, keyBytes: Buffer.from(f.key) }))
     files.sort((a, b) => Buffer.compare(a.keyBytes, b.keyBytes))
     const hash = crypto.createHash('sha256')

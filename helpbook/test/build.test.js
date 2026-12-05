@@ -189,6 +189,7 @@ describe('source hash', () => {
         write('helpbook/.hidden', 'junk')
         write('helpbook/copy-book.sh', 'changed')
         write('helpbook/shortcut-build.sh', 'changed')
+        write('helpbook/reload-help.sh', 'changed')
         write('helpbook/default.profraw', 'coverage')
         write('docs/help/content/guide/default.profraw', 'coverage')
         expect(hash()).toBe(before)
