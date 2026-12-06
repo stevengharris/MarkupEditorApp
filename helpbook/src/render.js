@@ -124,6 +124,17 @@ function entryContent(version, toc) {
     return [`<h1>${BOOK_NAME}</h1>`, `<p class="version">Version ${version}</p>`, ...top, ...sections].join('\n') + '\n'
 }
 
+// Help finds a page by its anchor, so two pages with one anchor would make one unreachable.
+function checkAnchorsUnique(pages) {
+    const seen = new Map()
+    for (const page of pages) {
+        if (!page.helpAnchor) continue
+        const first = seen.get(page.helpAnchor)
+        if (first) throw new BookError(page.path, 0, `helpanchor ${page.helpAnchor} is already used by ${first}`)
+        seen.set(page.helpAnchor, page.path)
+    }
+}
+
 // Converts every page and returns the bundle's en.lproj files in memory, keyed by relative path:
 // pages, images, sidebar data (toc.js), the stylesheet and sidebar script, and index.html.
 // Nothing is written to disk; the version appears on the entry page only.
@@ -141,12 +152,14 @@ export function buildPages({ sourceDir, markup, version }) {
         byHtml.set(htmlOf(page.path), page)
     }
 
+    checkAnchorsUnique(all)
     const files = new Map()
     for (const page of all) {
         const htmlPath = htmlOf(page.path)
         const links = rewriteLinks(page, page.html, byHtml, lineFinder(page.source))
         const body = rewriteImages(page, links, contentDir, lineFinder(page.source), files)
-        files.set(htmlPath, fill(template, { title: page.title, root: rootOf(htmlPath), content: body }))
+        const anchor = page.helpAnchor ? `<a name="${page.helpAnchor}"></a>\n` : ''
+        files.set(htmlPath, fill(template, { title: page.title, root: rootOf(htmlPath), content: anchor + body }))
     }
 
     const entry = p => ({ title: p.title, href: htmlOf(p.path) })

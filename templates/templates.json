@@ -16,5 +16,17 @@
     "name": "Ghost Blog Post",
     "description": "A blog post with front matter for Ghost and instructions for each field.",
     "file": "blog-post-ghost.md"
+  },
+  {
+    "folder": "helpbook-page",
+    "name": "Help Book Page",
+    "description": "A page for a help book, with front matter and instructions for each field.",
+    "file": "helpbook-page.md"
+  },
+  {
+    "folder": "helpbook-section",
+    "name": "Help Book Section",
+    "description": "The _section.md file for a help book section, with front matter and instructions.",
+    "file": "helpbook-section.md"
   }
 ]

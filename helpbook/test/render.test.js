@@ -169,6 +169,40 @@ describe('buildPages: links', () => {
     })
 })
 
+describe('buildPages: help anchors', () => {
+    const withAnchor = (title, order, anchor, body = '# T') => `---\ntitle: ${title}\norder: ${order}\nhelpanchor: ${anchor}\n---\n${body}\n`
+
+    it('writes a named anchor at the top of a page that has a helpanchor', () => {
+        write('content/guide/a.md', withAnchor('A', 1, 'shortcuts'))
+        const out = html(build().files, 'guide/a.html')
+        expect(out).toContain('<a name="shortcuts"></a>')
+        expect(out.indexOf('<a name="shortcuts"></a>')).toBeLessThan(out.indexOf('<h1'))
+    })
+
+    it('writes no anchor for a page without one', () => {
+        write('content/guide/a.md', page('A', 1, '# A'))
+        expect(html(build().files, 'guide/a.html')).not.toContain('<a name=')
+    })
+
+    it('treats an empty helpanchor as none, so a template can leave the key blank', () => {
+        write('content/guide/a.md', withAnchor('A', 1, '""'))
+        expect(html(build().files, 'guide/a.html')).not.toContain('<a name=')
+    })
+
+    it('rejects an anchor that is not letters, digits, hyphens, underscores or periods', () => {
+        write('content/guide/a.md', withAnchor('A', 1, '"two words"'))
+        expect(() => build()).toThrow(/content\/guide\/a\.md.*helpanchor/)
+        write('content/guide/a.md', withAnchor('A', 1, '9lives'))
+        expect(() => build()).toThrow(/content\/guide\/a\.md.*helpanchor/)
+    })
+
+    it('rejects an anchor used by two pages and names both', () => {
+        write('content/guide/a.md', withAnchor('A', 1, 'dup'))
+        write('content/guide/b.md', withAnchor('B', 2, 'dup'))
+        expect(() => build()).toThrow(/content\/guide\/b\.md: helpanchor dup is already used by content\/guide\/a\.md/)
+    })
+})
+
 describe('buildPages: images', () => {
     it('copies a used image into the bundle and rewrites its src', () => {
         write('content/guide/a.md', page('A', 1, '![pic](pic.png)'))

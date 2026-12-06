@@ -24,12 +24,24 @@ function requireTitleAndOrder(data, file) {
     if (data.order === undefined) throw new BookError(file, 0, 'missing order')
 }
 
+// An anchor is a name in an HTML name attribute that Help looks up, so it starts with a letter.
+const ANCHOR = /^[A-Za-z][A-Za-z0-9_.-]*$/
+
+function readAnchor(data, file) {
+    if (data.helpanchor === undefined || data.helpanchor === '') return ''
+    if (typeof data.helpanchor !== 'string' || !ANCHOR.test(data.helpanchor)) {
+        throw new BookError(file, 0, `helpanchor must start with a letter and use only letters, digits, hyphens, underscores and periods, not ${JSON.stringify(data.helpanchor)}`)
+    }
+    return data.helpanchor
+}
+
 function readPage(sourceDir, rel, section) {
     const { data, body } = readFrontmatter(fs.readFileSync(path.join(sourceDir, rel), 'utf8'), rel)
     requireTitleAndOrder(data, rel)
     return {
         path: rel, section, title: data.title, order: data.order,
-        description: typeof data.description === 'string' ? data.description : '', body,
+        description: typeof data.description === 'string' ? data.description : '',
+        helpAnchor: readAnchor(data, rel), body,
     }
 }
 
