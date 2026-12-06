@@ -1,10 +1,10 @@
 #!/bin/sh
-# Build Help book: run helpbook/build.mjs on the repository that holds the saved page MarkupEditor passes as $1.
-# Arguments after $1 go to build.mjs, so the Shortcut's shell line adds --flush or --revision N only when wanted.
+# Build Help book: run helpbook/build.js on the repository that holds the saved page MarkupEditor passes as $1.
+# Arguments after $1 go to build.js, so the Shortcut's shell line adds --flush or --revision N only when wanted.
 #
 # A Shortcut's PATH is minimal, so this picks the highest nvm Node that satisfies the workspace's ^24.15.0.
 # Every early stop prints exit=2 last and exits 0, so MarkupEditor shows the message rather than a bare failure.
-# If node itself fails before build.mjs can report, its output is shown and exit=<code> is printed last.
+# If node itself fails before build.js can report, its output is shown and exit=<code> is printed last.
 stop() {
     echo "$1"
     echo "exit=2"
@@ -39,7 +39,7 @@ if [ -z "$repo" ] || [ "$repo" = "/" ]; then
     stop "$page is not inside a repository that holds docs/help and package.json."
 fi
 
-out=$(node "$repo/helpbook/build.mjs" --shortcut "$@" 2>&1)
+out=$(node "$repo/helpbook/build.js" --shortcut "$@" 2>&1)
 code=$?
 printf '%s\n' "$out"
 [ $code -eq 0 ] || echo "exit=$code"

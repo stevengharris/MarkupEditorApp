@@ -12,7 +12,7 @@ const hasPlutil = fs.existsSync('/usr/bin/plutil')
 
 let tmp, srcroot, target
 
-// The script runs the real build.mjs --print-source-hash, so the temporary SRCROOT links to the
+// The script runs the real build.js --print-source-hash, so the temporary SRCROOT links to the
 // real helpbook, docs and node_modules; only build/ is its own.
 beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'copybook-'))
@@ -25,7 +25,7 @@ beforeEach(() => {
 
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
-const currentHash = () => spawnSync('node', [path.join(HELPBOOK, 'build.mjs'), '--print-source-hash'], { encoding: 'utf8' }).stdout.trim()
+const currentHash = () => spawnSync('node', [path.join(HELPBOOK, 'build.js'), '--print-source-hash'], { encoding: 'utf8' }).stdout.trim()
 
 function makeBook({ hash = currentHash(), identifier = 'com.stevengharris.MarkupEditorApp.help' } = {}) {
     const contents = path.join(srcroot, 'build/help/MarkupEditor.help/Contents')
@@ -102,11 +102,11 @@ describe.skipIf(!hasPlutil)('copy-book.sh', () => {
     })
 
     describe('when the source hash cannot be computed', () => {
-        // build.mjs fails, as it does with a half-edited source file or a missing node_modules.
+        // build.js fails, as it does with a half-edited source file or a missing node_modules.
         beforeEach(() => {
             fs.rmSync(path.join(srcroot, 'helpbook'))
             fs.mkdirSync(path.join(srcroot, 'helpbook'))
-            fs.writeFileSync(path.join(srcroot, 'helpbook/build.mjs'), 'process.exit(1)\n')
+            fs.writeFileSync(path.join(srcroot, 'helpbook/build.js'), 'process.exit(1)\n')
             makeBook({ hash: 'anything' })
         })
 

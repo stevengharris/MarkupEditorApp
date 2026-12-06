@@ -17,7 +17,7 @@ beforeEach(() => {
     fs.mkdirSync(path.join(repo, 'docs/help/content/guide'), { recursive: true })
     fs.mkdirSync(path.join(repo, 'helpbook'))
     fs.writeFileSync(path.join(repo, 'package.json'), '{}')
-    fs.writeFileSync(path.join(repo, 'helpbook/build.mjs'), '')
+    fs.writeFileSync(path.join(repo, 'helpbook/build.js'), '')
     page = path.join(repo, 'docs/help/content/guide/a.md')
     fs.writeFileSync(page, '# A')
 })
@@ -46,7 +46,7 @@ describe('node selection', () => {
         for (const v of ['v20.11.0', 'v24.0.0', 'v24.14.9', 'v24.21.0', 'v25.20.0']) installNode(v)
         const r = run([page])
         expect(r.status).toBe(0)
-        expect(r.out).toContain(`node v24.21.0 ${repo}/helpbook/build.mjs --shortcut`)
+        expect(r.out).toContain(`node v24.21.0 ${repo}/helpbook/build.js --shortcut`)
     })
 
     it('takes the highest of two qualifying versions however they sort as text', () => {
@@ -119,11 +119,11 @@ describe('input', () => {
     it('finds the repository from a page directly in its root', () => {
         const top = path.join(repo, 'top.md')
         fs.writeFileSync(top, '# T')
-        expect(run([top]).out).toContain(`${repo}/helpbook/build.mjs`)
+        expect(run([top]).out).toContain(`${repo}/helpbook/build.js`)
     })
 
     it('finds the repository from a relative page path', () => {
-        expect(run(['content/guide/a.md'], {}, path.join(repo, 'docs/help')).out).toContain(`${repo}/helpbook/build.mjs`)
+        expect(run(['content/guide/a.md'], {}, path.join(repo, 'docs/help')).out).toContain(`${repo}/helpbook/build.js`)
     })
 
     it('walks past a folder that has a package.json but no docs/help', () => {
@@ -131,7 +131,7 @@ describe('input', () => {
         fs.writeFileSync(path.join(repo, 'docs/help/content/pkg/package.json'), '{}')
         const nested = path.join(repo, 'docs/help/content/pkg/n.md')
         fs.writeFileSync(nested, '# N')
-        expect(run([nested]).out).toContain(`${repo}/helpbook/build.mjs`)
+        expect(run([nested]).out).toContain(`${repo}/helpbook/build.js`)
     })
 
     it('does not accept a folder that has docs/help but no package.json', () => {
@@ -140,7 +140,7 @@ describe('input', () => {
     })
 
     it('finds the repository from a page nested at any depth', () => {
-        expect(run([page]).out).toContain(`${repo}/helpbook/build.mjs`)
+        expect(run([page]).out).toContain(`${repo}/helpbook/build.js`)
     })
 })
 
@@ -174,13 +174,13 @@ describe('build result', () => {
 describe('arguments', () => {
     beforeEach(() => installNode('v24.21.0'))
 
-    it('gives build.mjs only --shortcut when nothing follows the page', () => {
-        expect(run([page]).out).toContain(`build.mjs --shortcut\n`)
+    it('gives build.js only --shortcut when nothing follows the page', () => {
+        expect(run([page]).out).toContain(`build.js --shortcut\n`)
     })
 
-    it('passes arguments after the page on to build.mjs', () => {
+    it('passes arguments after the page on to build.js', () => {
         expect(run([page, 'two words']).out).toContain('ARG:two words')
-        expect(run([page, '--flush']).out).toContain('build.mjs --shortcut --flush')
-        expect(run([page, '--revision', '3']).out).toContain('build.mjs --shortcut --revision 3')
+        expect(run([page, '--flush']).out).toContain('build.js --shortcut --flush')
+        expect(run([page, '--revision', '3']).out).toContain('build.js --shortcut --revision 3')
     })
 })
