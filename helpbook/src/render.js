@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { BookError, PrerequisiteError } from './errors.js'
 import { collectPages } from './pages.js'
-import { BOOK_NAME } from './book.js'
+import { BOOK_NAME, PAGES, ENTRY_PAGE } from './book.js'
 import { headingSlugs } from './slugs.js'
 
 const EXTERNAL = /^([a-z][a-z0-9+.-]*:|\/\/)/i
@@ -14,7 +14,8 @@ const stripTags = html => html.replace(/<[^>]*>/g, '')
 const decodeEntities = text => text.replace(/&(amp|lt|gt|quot|#39);/g, m => ENTITIES[m])
 const htmlOf = rel => rel.replace(/^content\//, '').replace(/\.md$/i, '.html')
 const depthOf = htmlPath => htmlPath.split('/').length - 1
-const rootOf = htmlPath => '../'.repeat(depthOf(htmlPath))
+// A page's path from its own folder to the top of the bundle, one level further out for pages/.
+const rootOf = htmlPath => '../'.repeat(depthOf(htmlPath) + 1)
 
 const EXPIRED = 'The MarkupEditor evaluation has expired'
 
@@ -118,7 +119,7 @@ function checkMetaTags(files) {
 const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (m, key) => values[key] ?? m)
 
 function entryContent(version, toc) {
-    const link = p => `<li><a href="${p.href}">${p.title}</a></li>`
+    const link = p => `<li><a href="${p.href.slice(PAGES.length)}">${p.title}</a></li>`
     const sections = toc.sections.map(s => `<h2>${s.title}</h2>\n<ul>\n${s.pages.map(link).join('\n')}\n</ul>`)
     const top = toc.pages.length ? [`<ul>\n${toc.pages.map(link).join('\n')}\n</ul>`] : []
     return [`<h1>${BOOK_NAME}</h1>`, `<p class="version">Version ${version}</p>`, ...top, ...sections].join('\n') + '\n'
@@ -159,15 +160,15 @@ export function buildPages({ sourceDir, markup, version }) {
         const links = rewriteLinks(page, page.html, byHtml, lineFinder(page.source))
         const body = rewriteImages(page, links, contentDir, lineFinder(page.source), files)
         const anchor = page.helpAnchor ? `<a name="${page.helpAnchor}"></a>\n` : ''
-        files.set(htmlPath, fill(template, { title: page.title, root: rootOf(htmlPath), content: anchor + body }))
+        files.set(PAGES + htmlPath, fill(template, { title: page.title, root: rootOf(htmlPath), content: anchor + body }))
     }
 
-    const entry = p => ({ title: p.title, href: htmlOf(p.path) })
+    const entry = p => ({ title: p.title, href: PAGES + htmlOf(p.path) })
     const toc = {
         pages: topPages.map(entry),
         sections: sections.map(s => ({ title: s.title, pages: s.pages.map(entry) })),
     }
-    files.set('index.html', fill(template, { title: BOOK_NAME, root: '', content: entryContent(version, toc) }))
+    files.set(ENTRY_PAGE, fill(template, { title: BOOK_NAME, root: rootOf('index.html'), content: entryContent(version, toc) }))
     checkMetaTags(files)
     files.set('toc.js', `window.helpToc = ${JSON.stringify(toc)};\n`)
     files.set('css/style.css', fs.readFileSync(path.join(sourceDir, 'template', 'style.css')))

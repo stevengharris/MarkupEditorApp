@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BOOK_NAME } from './book.js'
+import { BOOK_NAME, ENTRY_PAGE } from './book.js'
 import { BOOK_ID, dropDevBooks, flushCaches, killProcesses } from './caches.js'
 import { BookError, PrerequisiteError } from './errors.js'
 import { infoPlist } from './plist.js'
@@ -120,7 +120,7 @@ function build(options, deps) {
         CFBundleShortVersionString: version,
         CFBundleSignature: 'hbwr',
         CFBundleVersion: version,
-        HPDBookAccessPath: 'index.html',
+        HPDBookAccessPath: ENTRY_PAGE,
         HPDBookIndexPath: INDEX_NAME,
         HPDBookKBProduct: 'MarkupEditor',
         HPDBookTitle: BOOK_NAME,

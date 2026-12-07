@@ -73,9 +73,9 @@ describe('buildPages: conversion', () => {
         write('content/guide/a.md', page('A', 1, '# A'))
         write('content/top.md', page('Top', 1, '# Top'))
         const { files } = build()
-        expect(files.has('guide/a.html')).toBe(true)
-        expect(files.has('top.html')).toBe(true)
-        expect(files.has('index.html')).toBe(true)
+        expect(files.has('pages/guide/a.html')).toBe(true)
+        expect(files.has('pages/top.html')).toBe(true)
+        expect(files.has('pages/index.html')).toBe(true)
     })
 
     it('gives identical page HTML on two runs', () => {
@@ -89,7 +89,7 @@ describe('buildPages: conversion', () => {
 describe('buildPages: heading ids', () => {
     it('gives every h1 to h6 an id and numbers repeats', () => {
         write('content/guide/a.md', page('A', 1, '# Intro\n## Intro\n### What\'s new?\n###### Deep'))
-        const out = html(build().files, 'guide/a.html')
+        const out = html(build().files, 'pages/guide/a.html')
         expect(out).toContain('<h1 id="intro">Intro</h1>')
         expect(out).toContain('<h2 id="intro-1">Intro</h2>')
         expect(out).toContain('<h3 id="whats-new">')
@@ -101,7 +101,7 @@ describe('buildPages: links', () => {
     it('rewrites a .md link to .html and keeps the fragment', () => {
         write('content/guide/a.md', page('A', 1, '[b](b.md)\n[part](b.md#part)'))
         write('content/guide/b.md', page('B', 2, '# Part'))
-        const out = html(build().files, 'guide/a.html')
+        const out = html(build().files, 'pages/guide/a.html')
         expect(out).toContain('href="b.html"')
         expect(out).toContain('href="b.html#part"')
     })
@@ -110,7 +110,7 @@ describe('buildPages: links', () => {
         write('content/guide/a.md', page('A', 1, '[b](my%20page.md#part)\n[c](caf%C3%A9.md)'))
         write('content/guide/my page.md', page('B', 2, '# Part'))
         write('content/guide/café.md', page('C', 3, '# C'))
-        const out = html(build().files, 'guide/a.html')
+        const out = html(build().files, 'pages/guide/a.html')
         expect(out).toContain('href="my%20page.html#part"')
         expect(out).toContain('href="caf%C3%A9.html"')
     })
@@ -118,7 +118,7 @@ describe('buildPages: links', () => {
     it('resolves a link across sections and leaves external links alone', () => {
         write('content/guide/a.md', page('A', 1, '[o](../other/o.md)\n[w](https://example.com/x.md)'))
         write('content/other/o.md', page('O', 1, '# O'))
-        const out = html(build().files, 'guide/a.html')
+        const out = html(build().files, 'pages/guide/a.html')
         expect(out).toContain('href="../other/o.html"')
         expect(out).toContain('href="https://example.com/x.md"')
     })
@@ -174,19 +174,19 @@ describe('buildPages: help anchors', () => {
 
     it('writes a named anchor at the top of a page that has a helpanchor', () => {
         write('content/guide/a.md', withAnchor('A', 1, 'shortcuts'))
-        const out = html(build().files, 'guide/a.html')
+        const out = html(build().files, 'pages/guide/a.html')
         expect(out).toContain('<a name="shortcuts"></a>')
         expect(out.indexOf('<a name="shortcuts"></a>')).toBeLessThan(out.indexOf('<h1'))
     })
 
     it('writes no anchor for a page without one', () => {
         write('content/guide/a.md', page('A', 1, '# A'))
-        expect(html(build().files, 'guide/a.html')).not.toContain('<a name=')
+        expect(html(build().files, 'pages/guide/a.html')).not.toContain('<a name=')
     })
 
     it('treats an empty helpanchor as none, so a template can leave the key blank', () => {
         write('content/guide/a.md', withAnchor('A', 1, '""'))
-        expect(html(build().files, 'guide/a.html')).not.toContain('<a name=')
+        expect(html(build().files, 'pages/guide/a.html')).not.toContain('<a name=')
     })
 
     it('rejects an anchor that is not letters, digits, hyphens, underscores or periods', () => {
@@ -208,8 +208,8 @@ describe('buildPages: images', () => {
         write('content/guide/a.md', page('A', 1, '![pic](pic.png)'))
         write('content/guide/pic.png', 'PNGDATA')
         const { files } = build()
-        const src = /<img src="([^"]*)"/.exec(html(files, 'guide/a.html'))[1]
-        expect(src).toBe('../images/guide-pic.png')
+        const src = /<img src="([^"]*)"/.exec(html(files, 'pages/guide/a.html'))[1]
+        expect(src).toBe('../../images/guide-pic.png')
         expect(files.get('images/guide-pic.png').toString()).toBe('PNGDATA')
     })
 
@@ -223,7 +223,7 @@ describe('buildPages: images', () => {
     it('uses a root-relative src for a top-level page', () => {
         write('content/top.md', page('Top', 1, '![s](shot.png)'))
         write('content/shot.png', 'S')
-        expect(html(build().files, 'top.html')).toContain('src="images/shot.png"')
+        expect(html(build().files, 'pages/top.html')).toContain('src="../images/shot.png"')
     })
 
     it('names the source file and line of a missing image', () => {
@@ -233,23 +233,32 @@ describe('buildPages: images', () => {
 
     it('leaves an external image alone', () => {
         write('content/guide/a.md', page('A', 1, '![x](https://example.com/p.png)'))
-        expect(html(build().files, 'guide/a.html')).toContain('src="https://example.com/p.png"')
+        expect(html(build().files, 'pages/guide/a.html')).toContain('src="https://example.com/p.png"')
     })
 })
 
 describe('buildPages: template, sidebar and entry page', () => {
     it('wraps each page in the template with its title and a root-relative path', () => {
         write('content/guide/a.md', page('The A', 1, '# A'))
-        const out = html(build().files, 'guide/a.html')
+        const out = html(build().files, 'pages/guide/a.html')
         expect(out).toContain('<title>The A</title>')
-        expect(out).toContain('href="../css/style.css"')
+        expect(out).toContain('href="../../css/style.css"')
         expect(out).toContain('<h1 id="a">A</h1>')
+    })
+
+    it('gives the entry page links and assets relative to pages/', () => {
+        write('content/guide/a.md', page('A', 1, '# A'))
+        write('content/top.md', page('Top', 1, '# Top'))
+        const out = html(build().files, 'pages/index.html')
+        expect(out).toContain('href="guide/a.html"')
+        expect(out).toContain('href="top.html"')
+        expect(out).toContain('href="../css/style.css"')
     })
 
     it('carries AppleTitle and never a robots meta tag', () => {
         write('content/guide/a.md', page('A', 1, '# A'))
         const { files } = build()
-        for (const name of ['guide/a.html', 'index.html']) {
+        for (const name of ['pages/guide/a.html', 'pages/index.html']) {
             expect(html(files, name)).toContain('<meta name="AppleTitle" content="MarkupEditor Help">')
             expect(html(files, name)).not.toContain('name="robots"')
         }
@@ -264,8 +273,8 @@ describe('buildPages: template, sidebar and entry page', () => {
         expect(toc.pages.map(p => p.title)).toEqual(['Top'])
         expect(toc.sections.map(s => s.title)).toEqual(['Guide', 'Other'])
         expect(toc.sections[0].pages).toEqual([
-            { title: 'Two', href: 'guide/b.html' },
-            { title: 'Ten', href: 'guide/a.html' },
+            { title: 'Two', href: 'pages/guide/b.html' },
+            { title: 'Ten', href: 'pages/guide/a.html' },
         ])
         expect(html(files, 'toc.js')).toContain('"Two"')
     })
@@ -280,7 +289,7 @@ describe('buildPages: template, sidebar and entry page', () => {
     it('shows the book version on the entry page only', () => {
         write('content/guide/a.md', page('A', 1, '# A'))
         const { files } = build('20261204.2')
-        expect(html(files, 'index.html')).toContain('20261204.2')
-        expect(html(files, 'guide/a.html')).not.toContain('20261204.2')
+        expect(html(files, 'pages/index.html')).toContain('20261204.2')
+        expect(html(files, 'pages/guide/a.html')).not.toContain('20261204.2')
     })
 })

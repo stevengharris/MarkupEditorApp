@@ -85,8 +85,8 @@ describe('defaults', () => {
 describe('bundle', () => {
     it('has Info.plist and en.lproj with pages, assets and the index', () => {
         expect(exec()).toBe(0)
-        for (const rel of ['Contents/Info.plist', 'Contents/Resources/en.lproj/index.html',
-            'Contents/Resources/en.lproj/guide/a.html', 'Contents/Resources/en.lproj/toc.js',
+        for (const rel of ['Contents/Info.plist', 'Contents/Resources/en.lproj/pages/index.html',
+            'Contents/Resources/en.lproj/pages/guide/a.html', 'Contents/Resources/en.lproj/toc.js',
             'Contents/Resources/en.lproj/css/style.css', 'Contents/Resources/en.lproj/MarkupEditor.cshelpindex']) {
             expect(fs.existsSync(path.join(bundle(), rel)), rel).toBe(true)
         }
@@ -99,7 +99,7 @@ describe('bundle', () => {
         expect(plistValue('CFBundlePackageType')).toBe('BNDL')
         expect(plistValue('CFBundleSignature')).toBe('hbwr')
         expect(plistValue('CFBundleDevelopmentRegion')).toBe('en')
-        expect(plistValue('HPDBookAccessPath')).toBe('index.html')
+        expect(plistValue('HPDBookAccessPath')).toBe('pages/index.html')
         expect(plistValue('HPDBookIndexPath')).toBe('MarkupEditor.cshelpindex')
         expect(plistValue('HPDBookTitle')).toBe('MarkupEditor Help')
         expect(plistValue('HPDBookType')).toBe('3')
@@ -112,7 +112,7 @@ describe('bundle', () => {
         exec()
         expect(plistValue('CFBundleVersion')).toBe('20261204')
         expect(plistValue('CFBundleShortVersionString')).toBe('20261204')
-        expect(fs.readFileSync(path.join(lproj(), 'index.html'), 'utf8')).toContain('20261204')
+        expect(fs.readFileSync(path.join(lproj(), 'pages/index.html'), 'utf8')).toContain('20261204')
     })
 
     it('appends .N with --revision', () => {
@@ -131,7 +131,7 @@ describe('bundle', () => {
         exec()
         write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\nnew words\n')
         exec(['--revision', '2'])
-        expect(fs.readFileSync(path.join(lproj(), 'guide/a.html'), 'utf8')).toContain('new words')
+        expect(fs.readFileSync(path.join(lproj(), 'pages/guide/a.html'), 'utf8')).toContain('new words')
         expect(plistValue('CFBundleVersion')).toBe('20261204.2')
     })
 
