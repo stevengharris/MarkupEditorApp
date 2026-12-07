@@ -418,7 +418,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n\"$SRCROOT/helpbook/copy-book.sh\"\n";
+			shellScript = "set -e\n\"$SRCROOT/help/scripts/copy-book.sh\"\n";
 		};
 		AA832774302E3FE70034CD46 /* Build npm projects */ = {
 			isa = PBXShellScriptBuildPhase;

@@ -10,7 +10,7 @@ import { sourceHash } from '../src/sourcehash.js'
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures')
 const FAKE_MARKUP = path.join(FIXTURES, 'markup')
 const FAKE_HIUTIL = path.join(FIXTURES, 'hiutil')
-const REAL_REPO = path.resolve(FIXTURES, '..', '..', '..')
+const REAL_REPO = path.resolve(FIXTURES, '..', '..', '..', '..')
 
 let repo, home, out, hiutilLog, output, killed
 
@@ -22,15 +22,14 @@ beforeEach(() => {
     out = path.join(repo, 'build/help')
     output = { log: [], error: [] }
     killed = []
-    write('docs/help/README.md', 'readme')
-    write('docs/help/template/page.html', '<html><head><meta name="AppleTitle" content="MarkupEditor Help"><title>{{title}}</title></head><body>{{content}}</body></html>')
-    write('docs/help/template/style.css', 'body {}')
-    write('docs/help/template/sidebar.js', '//')
-    write('docs/help/content/guide/_section.md', '---\ntitle: Guide\norder: 1\n---\n')
-    write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\ntext\n')
-    write('helpbook/src/x.js', 'code')
-    write('helpbook/test/t.test.js', 'test')
-    write('helpbook/node_modules/m/i.js', 'mod')
+    write('help/book/template/page.html', '<html><head><meta name="AppleTitle" content="MarkupEditor Help"><title>{{title}}</title></head><body>{{content}}</body></html>')
+    write('help/book/template/style.css', 'body {}')
+    write('help/book/template/sidebar.js', '//')
+    write('help/book/content/guide/_section.md', '---\ntitle: Guide\norder: 1\n---\n')
+    write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\ntext\n')
+    write('help/scripts/src/x.js', 'code')
+    write('help/scripts/test/t.test.js', 'test')
+    write('help/scripts/node_modules/m/i.js', 'mod')
     write('elsewhere/file.txt', 'other')
 })
 
@@ -68,7 +67,7 @@ const plistValue = key => new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</stri
 describe('defaults', () => {
     it('resolve against the repository root, not the working directory', () => {
         const o = resolveOptions([], { pathEnv: '' })
-        expect(o.source).toBe(path.join(REAL_REPO, 'docs/help'))
+        expect(o.source).toBe(path.join(REAL_REPO, 'help/book'))
         expect(o.out).toBe(path.join(REAL_REPO, 'build/help'))
         expect(o.markup).toBe('/usr/local/bin/markup')
     })
@@ -104,7 +103,7 @@ describe('bundle', () => {
         expect(plistValue('HPDBookTitle')).toBe('MarkupEditor Help')
         expect(plistValue('HPDBookType')).toBe('3')
         expect(plistValue('HPDBookKBProduct')).toBe('MarkupEditor')
-        expect(plistValue('MEBookSourceHash')).toBe(sourceHash(repo, path.join(repo, 'docs/help')))
+        expect(plistValue('MEBookSourceHash')).toBe(sourceHash(repo, path.join(repo, 'help/book')))
         expect(plistValue('MEBookMarkupVersion')).toBe('9.9.9 (1) — Test')
     })
 
@@ -129,7 +128,7 @@ describe('bundle', () => {
 
     it('shows new text after an edit and a version change', () => {
         exec()
-        write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\nnew words\n')
+        write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\nnew words\n')
         exec(['--revision', '2'])
         expect(fs.readFileSync(path.join(lproj(), 'pages/guide/a.html'), 'utf8')).toContain('new words')
         expect(plistValue('CFBundleVersion')).toBe('20261204.2')
@@ -137,9 +136,9 @@ describe('bundle', () => {
 
     it('succeeds on a second run over existing output and writes nothing beside the sources', () => {
         exec()
-        const before = fs.readdirSync(path.join(repo, 'docs'), { recursive: true }).sort()
+        const before = fs.readdirSync(path.join(repo, 'help/book'), { recursive: true }).sort()
         expect(exec()).toBe(0)
-        expect(fs.readdirSync(path.join(repo, 'docs'), { recursive: true }).sort()).toEqual(before)
+        expect(fs.readdirSync(path.join(repo, 'help/book'), { recursive: true }).sort()).toEqual(before)
     })
 
     it('removes files from an earlier build that are no longer in the book', () => {
@@ -151,17 +150,17 @@ describe('bundle', () => {
 })
 
 describe('source hash', () => {
-    const hash = () => sourceHash(repo, path.join(repo, 'docs/help'))
+    const hash = () => sourceHash(repo, path.join(repo, 'help/book'))
 
     it('is one SHA-256 over length-prefixed keys and bytes in bytewise key order', () => {
         const h = crypto.createHash('sha256')
         const files = {
-            'docs/help/content/guide/_section.md': fs.readFileSync(path.join(repo, 'docs/help/content/guide/_section.md')),
-            'docs/help/content/guide/a.md': fs.readFileSync(path.join(repo, 'docs/help/content/guide/a.md')),
-            'docs/help/template/page.html': fs.readFileSync(path.join(repo, 'docs/help/template/page.html')),
-            'docs/help/template/sidebar.js': fs.readFileSync(path.join(repo, 'docs/help/template/sidebar.js')),
-            'docs/help/template/style.css': fs.readFileSync(path.join(repo, 'docs/help/template/style.css')),
-            'helpbook/src/x.js': Buffer.from('code'),
+            'help/book/content/guide/_section.md': fs.readFileSync(path.join(repo, 'help/book/content/guide/_section.md')),
+            'help/book/content/guide/a.md': fs.readFileSync(path.join(repo, 'help/book/content/guide/a.md')),
+            'help/book/template/page.html': fs.readFileSync(path.join(repo, 'help/book/template/page.html')),
+            'help/book/template/sidebar.js': fs.readFileSync(path.join(repo, 'help/book/template/sidebar.js')),
+            'help/book/template/style.css': fs.readFileSync(path.join(repo, 'help/book/template/style.css')),
+            'help/scripts/src/x.js': Buffer.from('code'),
         }
         const len = n => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(n)); return b }
         for (const key of Object.keys(files).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))) {
@@ -172,32 +171,31 @@ describe('source hash', () => {
 
     it('changes after a page edit and after a build-code edit', () => {
         const before = hash()
-        write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\nchanged')
+        write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\nchanged')
         const afterPage = hash()
         expect(afterPage).not.toBe(before)
-        write('helpbook/src/x.js', 'changed code')
+        write('help/scripts/src/x.js', 'changed code')
         expect(hash()).not.toBe(afterPage)
     })
 
-    it('does not change after edits outside the source, to README.md, tests, node_modules, dot files or the two shell scripts', () => {
+    it('does not change after edits outside the source, to tests, node_modules, dot files or the shell scripts', () => {
         const before = hash()
         write('elsewhere/file.txt', 'changed')
-        write('docs/help/README.md', 'changed')
-        write('docs/help/.DS_Store', 'junk')
-        write('helpbook/test/t.test.js', 'changed')
-        write('helpbook/node_modules/m/i.js', 'changed')
-        write('helpbook/.hidden', 'junk')
-        write('helpbook/copy-book.sh', 'changed')
-        write('helpbook/shortcut-build.sh', 'changed')
-        write('helpbook/reload-help.sh', 'changed')
-        write('helpbook/default.profraw', 'coverage')
-        write('docs/help/content/guide/default.profraw', 'coverage')
+        write('help/book/.DS_Store', 'junk')
+        write('help/scripts/test/t.test.js', 'changed')
+        write('help/scripts/node_modules/m/i.js', 'changed')
+        write('help/scripts/.hidden', 'junk')
+        write('help/scripts/copy-book.sh', 'changed')
+        write('help/scripts/shortcut-build.sh', 'changed')
+        write('help/scripts/reload-help.sh', 'changed')
+        write('help/scripts/default.profraw', 'coverage')
+        write('help/book/content/guide/default.profraw', 'coverage')
         expect(hash()).toBe(before)
     })
 
     it('depends on a file renamed, not only on its bytes', () => {
         const before = hash()
-        fs.renameSync(path.join(repo, 'helpbook/src/x.js'), path.join(repo, 'helpbook/src/y.js'))
+        fs.renameSync(path.join(repo, 'help/scripts/src/x.js'), path.join(repo, 'help/scripts/src/y.js'))
         expect(hash()).not.toBe(before)
     })
 
@@ -213,21 +211,21 @@ describe('source hash', () => {
 
 describe('exit codes', () => {
     it('is 1 for a bad link and names the file and line', () => {
-        write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](gone.md)\n')
+        write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](gone.md)\n')
         expect(exec()).toBe(1)
         expect(output.error.join('\n')).toMatch(/content\/guide\/a\.md:5/)
     })
 
     it('is 1 for a folder named build or scripts', () => {
-        write('docs/help/content/scripts/_section.md', '---\ntitle: S\norder: 2\n---\n')
+        write('help/book/content/scripts/_section.md', '---\ntitle: S\norder: 2\n---\n')
         expect(exec()).toBe(1)
         expect(output.error.join('\n')).toMatch(/scripts/)
     })
 
     it('is 1 for a missing image and for a missing heading link', () => {
-        write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n![x](no.png)\n')
+        write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n![x](no.png)\n')
         expect(exec()).toBe(1)
-        write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](#no)\n')
+        write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](#no)\n')
         expect(exec()).toBe(1)
     })
 
@@ -269,7 +267,7 @@ describe('--shortcut', () => {
         [0, []],
         [1, ['--bogus-never']],
     ])('prints exit=%i last and returns 0', (n) => {
-        if (n === 1) write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](gone.md)\n')
+        if (n === 1) write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](gone.md)\n')
         expect(exec(['--shortcut'])).toBe(0)
         expect(output.log.at(-1)).toBe(`exit=${n}`)
     })
@@ -280,7 +278,7 @@ describe('--shortcut', () => {
     })
 
     it('includes the error message before the exit line', () => {
-        write('docs/help/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](gone.md)\n')
+        write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n[x](gone.md)\n')
         exec(['--shortcut'])
         expect(output.log.join('\n')).toMatch(/a\.md:5/)
     })
@@ -353,7 +351,7 @@ describe('unexpected failures', () => {
     })
 
     it('map a missing template to exit 1', () => {
-        fs.rmSync(path.join(repo, 'docs/help/template/page.html'))
+        fs.rmSync(path.join(repo, 'help/book/template/page.html'))
         expect(exec()).toBe(1)
     })
 
@@ -391,24 +389,24 @@ describe('hiutil problems', () => {
 
 describe('page meta tags', () => {
     it('are right in the real template', () => {
-        write('content/guide/a.md', fs.readFileSync(path.join(repo, 'docs/help/content/guide/a.md'), 'utf8'), path.join(repo, 'docs/help'))
-        fs.cpSync(path.join(REAL_REPO, 'docs/help/template'), path.join(repo, 'docs/help/template'), { recursive: true })
+        write('content/guide/a.md', fs.readFileSync(path.join(repo, 'help/book/content/guide/a.md'), 'utf8'), path.join(repo, 'help/book'))
+        fs.cpSync(path.join(REAL_REPO, 'help/book/template'), path.join(repo, 'help/book/template'), { recursive: true })
         expect(exec()).toBe(0)
     })
 
     it('fail the build when the template has no AppleTitle', () => {
-        write('docs/help/template/page.html', '<html><head><title>{{title}}</title></head><body>{{content}}</body></html>')
+        write('help/book/template/page.html', '<html><head><title>{{title}}</title></head><body>{{content}}</body></html>')
         expect(exec()).toBe(1)
         expect(output.error.join('\n')).toMatch(/template\/page\.html.*AppleTitle/)
     })
 
     it('fail the build when AppleTitle is not the book title', () => {
-        write('docs/help/template/page.html', '<html><head><meta name="AppleTitle" content="Other"></head><body>{{content}}</body></html>')
+        write('help/book/template/page.html', '<html><head><meta name="AppleTitle" content="Other"></head><body>{{content}}</body></html>')
         expect(exec()).toBe(1)
     })
 
     it('fail the build when the template has a robots meta tag', () => {
-        write('docs/help/template/page.html', '<html><head><meta name="AppleTitle" content="MarkupEditor Help"><meta name="robots" content="anchors"></head><body>{{content}}</body></html>')
+        write('help/book/template/page.html', '<html><head><meta name="AppleTitle" content="MarkupEditor Help"><meta name="robots" content="anchors"></head><body>{{content}}</body></html>')
         expect(exec()).toBe(1)
         expect(output.error.join('\n')).toMatch(/robots/)
     })

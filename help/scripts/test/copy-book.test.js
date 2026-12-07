@@ -6,21 +6,21 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const HELPBOOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const REPO = path.dirname(HELPBOOK)
+const REPO = path.resolve(HELPBOOK, '../..')
 const SCRIPT = path.join(HELPBOOK, 'copy-book.sh')
 const hasPlutil = fs.existsSync('/usr/bin/plutil')
 
 let tmp, srcroot, target
 
 // The script runs the real build.js --print-source-hash, so the temporary SRCROOT links to the
-// real helpbook, docs and node_modules; only build/ is its own.
+// real help and node_modules; only build/ is its own.
 beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'copybook-'))
     srcroot = path.join(tmp, 'src')
     target = path.join(tmp, 'app')
     fs.mkdirSync(path.join(srcroot, 'build'), { recursive: true })
     fs.mkdirSync(path.join(target, 'Contents/Resources'), { recursive: true })
-    for (const name of ['helpbook', 'docs', 'node_modules']) fs.symlinkSync(path.join(REPO, name), path.join(srcroot, name))
+    for (const name of ['help', 'node_modules']) fs.symlinkSync(path.join(REPO, name), path.join(srcroot, name))
 })
 
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
@@ -104,9 +104,9 @@ describe.skipIf(!hasPlutil)('copy-book.sh', () => {
     describe('when the source hash cannot be computed', () => {
         // build.js fails, as it does with a half-edited source file or a missing node_modules.
         beforeEach(() => {
-            fs.rmSync(path.join(srcroot, 'helpbook'))
-            fs.mkdirSync(path.join(srcroot, 'helpbook'))
-            fs.writeFileSync(path.join(srcroot, 'helpbook/build.js'), 'process.exit(1)\n')
+            fs.rmSync(path.join(srcroot, 'help'))
+            fs.mkdirSync(path.join(srcroot, 'help/scripts'), { recursive: true })
+            fs.writeFileSync(path.join(srcroot, 'help/scripts/build.js'), 'process.exit(1)\n')
             makeBook({ hash: 'anything' })
         })
 

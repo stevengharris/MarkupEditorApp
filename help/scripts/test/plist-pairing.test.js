@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { BOOK_NAME } from '../src/book.js'
 
 const plist = fs.readFileSync(
-    path.join(path.dirname(fileURLToPath(import.meta.url)), '../../MarkupEditorApp/Info.plist'), 'utf8')
+    path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../MarkupEditorApp/Info.plist'), 'utf8')
 const valueOf = key => new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(plist)?.[1]
 
 describe('app Info.plist and the book', () => {

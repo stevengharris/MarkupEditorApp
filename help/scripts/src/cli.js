@@ -10,7 +10,7 @@ import { infoPlist } from './plist.js'
 import { buildPages } from './render.js'
 import { sourceHash } from './sourcehash.js'
 
-const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const FALLBACK_MARKUP = '/usr/local/bin/markup'
 const HIUTIL = '/usr/bin/hiutil'
 const INDEX_NAME = 'MarkupEditor.cshelpindex'
@@ -33,7 +33,7 @@ function findOnPath(name, pathEnv) {
 export function resolveOptions(argv, deps = {}) {
     const root = deps.repoRoot ?? REPO_ROOT
     const options = {
-        source: path.join(root, 'docs/help'), out: path.join(root, 'build/help'), markup: null,
+        source: path.join(root, 'help/book'), out: path.join(root, 'build/help'), markup: null,
         revision: null, flush: false, dev: false, shortcut: false, printSourceHash: false,
     }
     const resolve = p => path.resolve(root, p)

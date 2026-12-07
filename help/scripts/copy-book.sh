@@ -36,7 +36,7 @@ find_node() {
 rm -rf "$dest"
 
 if [ ! -d "$src" ]; then
-    problem "build/help/MarkupEditor.help is missing; run node helpbook/build.js"
+    problem "build/help/MarkupEditor.help is missing; run node help/scripts/build.js"
     exit 0
 fi
 
@@ -51,11 +51,11 @@ fi
 
 book_hash=$(plutil -extract MEBookSourceHash raw "$plist" 2>/dev/null || true)
 if node=$(find_node); then
-    current=$("$node" "$SRCROOT/helpbook/build.js" --print-source-hash 2>/dev/null) || current=""
+    current=$("$node" "$SRCROOT/help/scripts/build.js" --print-source-hash 2>/dev/null) || current=""
     if [ -z "$current" ]; then
-        problem "could not compute the source hash to check the book against; run node helpbook/build.js --print-source-hash"
+        problem "could not compute the source hash to check the book against; run node help/scripts/build.js --print-source-hash"
     elif [ "$book_hash" != "$current" ]; then
-        problem "the book is older than its source; run node helpbook/build.js"
+        problem "the book is older than its source; run node help/scripts/build.js"
     fi
 else
     problem "no Node within ^24.15.0 was found to check the book against its source"

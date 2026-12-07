@@ -16,7 +16,7 @@ Fill in the metadata front matter above, write the page below, and delete this s
 * **helpanchor**: Optional. A name for the page that the app can use to open Help at this page, such as from a dialog's Help button. It must start with a letter, use only letters, digits, hyphens, underscores and periods, and be unique in the book. Leave it empty if no part of the app opens this page directly.
 * **description**: Optional.
 
-Save the page in a section folder under `content/`, such as `docs/help/content/getting-started/my-page.md`. Each section folder needs a `_section.md` holding only `title` and `order` front matter. Folders inside a section are not supported.
+Save the page in a section folder under `content/`, such as `help/book/content/getting-started/my-page.md`. Each section folder needs a `_section.md` holding only `title` and `order` front matter. Folders inside a section are not supported.
 
 Write the page in the editor, and follow these rules so the book builds:
 

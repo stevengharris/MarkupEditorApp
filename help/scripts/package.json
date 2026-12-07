@@ -1,7 +1,7 @@
 {
   "name": "markupeditor-helpbook",
   "version": "1.0.0",
-  "description": "Builds the MarkupEditor Help book from the Markdown source in docs/help.",
+  "description": "Builds the MarkupEditor Help book from the Markdown source in help/book.",
   "private": true,
   "type": "module",
   "license": "MIT",

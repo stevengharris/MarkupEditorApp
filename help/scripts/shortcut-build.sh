@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Help book: run helpbook/build.js on the repository that holds the saved page MarkupEditor passes as $1.
+# Build Help book: run help/scripts/build.js on the repository that holds the saved page MarkupEditor passes as $1.
 # Arguments after $1 go to build.js, so the Shortcut's shell line adds --flush or --revision N only when wanted.
 #
 # A Shortcut's PATH is minimal, so this picks the highest nvm Node 24; build.js checks the exact ^24.15.0.
@@ -24,14 +24,14 @@ export PATH
 
 repo=$(cd "$(dirname "$page")" 2>/dev/null && pwd -P)
 while [ -n "$repo" ] && [ "$repo" != "/" ]; do
-    if [ -d "$repo/docs/help" ] && [ -f "$repo/package.json" ]; then break; fi
+    if [ -d "$repo/help/book" ] && [ -f "$repo/package.json" ]; then break; fi
     repo=$(dirname "$repo")
 done
 if [ -z "$repo" ] || [ "$repo" = "/" ]; then
-    stop "$page is not inside a repository that holds docs/help and package.json."
+    stop "$page is not inside a repository that holds help/book and package.json."
 fi
 
-out=$(node "$repo/helpbook/build.js" --shortcut "$@" 2>&1)
+out=$(node "$repo/help/scripts/build.js" --shortcut "$@" 2>&1)
 code=$?
 printf '%s\n' "$out"
 [ $code -eq 0 ] || echo "exit=$code"

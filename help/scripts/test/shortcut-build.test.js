@@ -14,11 +14,11 @@ beforeEach(() => {
     home = path.join(tmp, 'home')
     repo = path.join(tmp, 'repo')
     fs.mkdirSync(home)
-    fs.mkdirSync(path.join(repo, 'docs/help/content/guide'), { recursive: true })
-    fs.mkdirSync(path.join(repo, 'helpbook'))
+    fs.mkdirSync(path.join(repo, 'help/book/content/guide'), { recursive: true })
+    fs.mkdirSync(path.join(repo, 'help/scripts'), { recursive: true })
     fs.writeFileSync(path.join(repo, 'package.json'), '{}')
-    fs.writeFileSync(path.join(repo, 'helpbook/build.js'), '')
-    page = path.join(repo, 'docs/help/content/guide/a.md')
+    fs.writeFileSync(path.join(repo, 'help/scripts/build.js'), '')
+    page = path.join(repo, 'help/book/content/guide/a.md')
     fs.writeFileSync(page, '# A')
 })
 
@@ -46,7 +46,7 @@ describe('node selection', () => {
         for (const v of ['v20.11.0', 'v24.0.0', 'v24.21.0', 'v25.20.0']) installNode(v)
         const r = run([page])
         expect(r.status).toBe(0)
-        expect(r.out).toContain(`node v24.21.0 ${repo}/helpbook/build.js --shortcut`)
+        expect(r.out).toContain(`node v24.21.0 ${repo}/help/scripts/build.js --shortcut`)
     })
 
     it('sorts versions as numbers, so v24.100.0 beats v24.21.0', () => {
@@ -87,7 +87,7 @@ describe('input', () => {
         expect(r.last).toBe('exit=2')
     })
 
-    it('stops when the page is not inside a repository with docs/help and package.json', () => {
+    it('stops when the page is not inside a repository with help/book and package.json', () => {
         const stray = path.join(tmp, 'stray.md')
         fs.writeFileSync(stray, '# S')
         const r = run([stray])
@@ -98,28 +98,28 @@ describe('input', () => {
     it('finds the repository from a page directly in its root', () => {
         const top = path.join(repo, 'top.md')
         fs.writeFileSync(top, '# T')
-        expect(run([top]).out).toContain(`${repo}/helpbook/build.js`)
+        expect(run([top]).out).toContain(`${repo}/help/scripts/build.js`)
     })
 
     it('finds the repository from a relative page path', () => {
-        expect(run(['content/guide/a.md'], {}, path.join(repo, 'docs/help')).out).toContain(`${repo}/helpbook/build.js`)
+        expect(run(['content/guide/a.md'], {}, path.join(repo, 'help/book')).out).toContain(`${repo}/help/scripts/build.js`)
     })
 
-    it('walks past a folder that has a package.json but no docs/help', () => {
-        fs.mkdirSync(path.join(repo, 'docs/help/content/pkg'))
-        fs.writeFileSync(path.join(repo, 'docs/help/content/pkg/package.json'), '{}')
-        const nested = path.join(repo, 'docs/help/content/pkg/n.md')
+    it('walks past a folder that has a package.json but no help/book', () => {
+        fs.mkdirSync(path.join(repo, 'help/book/content/pkg'))
+        fs.writeFileSync(path.join(repo, 'help/book/content/pkg/package.json'), '{}')
+        const nested = path.join(repo, 'help/book/content/pkg/n.md')
         fs.writeFileSync(nested, '# N')
-        expect(run([nested]).out).toContain(`${repo}/helpbook/build.js`)
+        expect(run([nested]).out).toContain(`${repo}/help/scripts/build.js`)
     })
 
-    it('does not accept a folder that has docs/help but no package.json', () => {
+    it('does not accept a folder that has help/book but no package.json', () => {
         fs.rmSync(path.join(repo, 'package.json'))
         expect(run([page]).last).toBe('exit=2')
     })
 
     it('finds the repository from a page nested at any depth', () => {
-        expect(run([page]).out).toContain(`${repo}/helpbook/build.js`)
+        expect(run([page]).out).toContain(`${repo}/help/scripts/build.js`)
     })
 })
 
