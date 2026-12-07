@@ -42,23 +42,16 @@ function run(args, extraEnv = {}, cwd = tmp) {
 }
 
 describe('node selection', () => {
-    it('uses the highest installed version from 24.15 up to 25', () => {
-        for (const v of ['v20.11.0', 'v24.0.0', 'v24.14.9', 'v24.21.0', 'v25.20.0']) installNode(v)
+    it('uses the highest installed version 24', () => {
+        for (const v of ['v20.11.0', 'v24.0.0', 'v24.21.0', 'v25.20.0']) installNode(v)
         const r = run([page])
         expect(r.status).toBe(0)
         expect(r.out).toContain(`node v24.21.0 ${repo}/helpbook/build.js --shortcut`)
     })
 
-    it('takes the highest of two qualifying versions however they sort as text', () => {
-        for (const v of ['v24.19.0', 'v24.21.0']) installNode(v)
-        expect(run([page]).out).toContain('node v24.21.0 ')
-    })
-
-    it('accepts v24.15.0 and rejects v24.14.9', () => {
-        installNode('v24.14.9')
-        expect(run([page]).last).toBe('exit=2')
-        installNode('v24.15.0')
-        expect(run([page]).out).toContain('node v24.15.0 ')
+    it('sorts versions as numbers, so v24.100.0 beats v24.21.0', () => {
+        for (const v of ['v24.21.0', 'v24.100.0']) installNode(v)
+        expect(run([page]).out).toContain('node v24.100.0 ')
     })
 
     it('finds node when HOME contains a space', () => {
@@ -67,20 +60,6 @@ describe('node selection', () => {
         home = spaced
         installNode('v24.21.0')
         expect(run([page]).out).toContain('node v24.21.0 ')
-    })
-
-    it('sorts versions as numbers, so v24.100.0 beats v24.21.0', () => {
-        for (const v of ['v24.21.0', 'v24.100.0']) installNode(v)
-        expect(run([page]).out).toContain('node v24.100.0 ')
-    })
-
-    it('stops with a message when only v24.0.0 is installed', () => {
-        installNode('v24.0.0')
-        const r = run([page])
-        expect(r.status).toBe(0)
-        expect(r.lines.length).toBeGreaterThan(1)
-        expect(r.out).not.toContain('node v24.0.0')
-        expect(r.last).toBe('exit=2')
     })
 
     it('stops with a message when only v25 is installed', () => {

@@ -2,7 +2,7 @@
 # Build Help book: run helpbook/build.js on the repository that holds the saved page MarkupEditor passes as $1.
 # Arguments after $1 go to build.js, so the Shortcut's shell line adds --flush or --revision N only when wanted.
 #
-# A Shortcut's PATH is minimal, so this picks the highest nvm Node that satisfies the workspace's ^24.15.0.
+# A Shortcut's PATH is minimal, so this picks the highest nvm Node 24; build.js checks the exact ^24.15.0.
 # Every early stop prints exit=2 last and exits 0, so MarkupEditor shows the message rather than a bare failure.
 # If node itself fails before build.js can report, its output is shown and exit=<code> is printed last.
 stop() {
@@ -17,16 +17,8 @@ fi
 page="$1"
 shift
 
-bin=$(ls -d "$HOME"/.nvm/versions/node/v24.*/ 2>/dev/null | sort -V -r | while IFS= read -r dir; do
-    version=$(basename "$dir")
-    minor=${version#v24.}
-    minor=${minor%%.*}
-    if [ -n "$minor" ] && [ -z "$(printf %s "$minor" | tr -d 0-9)" ] && [ "$minor" -ge 15 ] && [ -x "$dir/bin/node" ]; then
-        echo "${dir%/}/bin"
-        break
-    fi
-done)
-[ -n "$bin" ] || stop "No Node 24.15 or later (below 25) found under $HOME/.nvm/versions/node. Install one with nvm."
+bin=$(ls -d "$HOME"/.nvm/versions/node/v24.*/bin 2>/dev/null | sort -V | tail -n 1)
+[ -n "$bin" ] || stop "No Node 24 found under $HOME/.nvm/versions/node. Install one with nvm."
 PATH="$bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export PATH
 
