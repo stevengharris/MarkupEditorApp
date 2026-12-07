@@ -77,6 +77,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"blog-post-ghost.md",
+				"helpbook-page.md",
+				"helpbook-section.md",
 				"readme-github.md",
 				"skill-claude.md",
 				templates.json,
@@ -283,6 +285,7 @@
 				AA832774302E3FE70034CD46 /* Build npm projects */,
 				AA7B99952F9290DF0085425B /* Resources */,
 				AA3F964A302A830800FB96C9 /* Embed markup CLI */,
+				AA0876A130C34E100091C376 /* Copy Help book */,
 			);
 			buildRules = (
 			);
@@ -398,6 +401,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		AA0876A130C34E100091C376 /* Copy Help book */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Help book";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\n\"$SRCROOT/help/scripts/copy-book.sh\"\n";
+		};
 		AA832774302E3FE70034CD46 /* Build npm projects */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

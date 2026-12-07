@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+// Stand-in for `markup export`: a line-based Markdown-to-HTML conversion, enough for the tests.
+import fs from 'node:fs'
+
+const args = process.argv.slice(2)
+if (process.env.FAKE_MARKUP_LOG) fs.appendFileSync(process.env.FAKE_MARKUP_LOG, JSON.stringify(args) + '\n')
+if (process.env.FAKE_MARKUP_CWD_LOG) fs.appendFileSync(process.env.FAKE_MARKUP_CWD_LOG, fs.realpathSync(process.cwd()) + '\n')
+if (args[0] === '--version') { console.log('9.9.9 (1) — Test'); process.exit(0) }
+if (process.env.FAKE_MARKUP_EXPIRED) {
+    process.stderr.write('The MarkupEditor evaluation has expired; export is unavailable.\n')
+    process.exit(1)
+}
+const file = args[args.length - 1]
+let text = fs.readFileSync(file, 'utf8')
+if (text.startsWith('---\n')) text = text.slice(text.indexOf('\n---\n', 3) + 5)
+
+const inline = s => s
+    .replace(/!\[([^\]]*)\]\(([^)]*)\)/g, '<img src="$2" alt="$1">')
+    .replace(/\[([^\]]*)\]\(([^)]*)\)/g, '<a href="$2">$1</a>')
+
+const out = []
+for (const line of text.split('\n')) {
+    if (!line.trim()) continue
+    const h = /^(#{1,6}) (.*)$/.exec(line)
+    out.push(h ? `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>` : `<p>${inline(line)}</p>`)
+}
+process.stdout.write(out.join('\n') + '\n')

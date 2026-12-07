@@ -8,6 +8,7 @@
     "new-plugin": "node plugins/new-plugin.mjs"
   },
   "workspaces": [
+    "help/scripts",
     "markupeditor-app",
     "plugin-kit",
     "plugins/*"

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MarkupEditor
+import MarkupEditorAppLib
 
 struct LinkInsertView: View {
     
@@ -129,7 +130,7 @@ struct LinkInsertView: View {
             let header = headers[selectedHeaderIndex]
             MarkupEditor.selectedWebView?.insertInternalLink(hTag: header.hTag, index: header.index)
         } else {
-            MarkupEditor.selectedWebView?.insertLink(argHRef)
+            MarkupEditor.selectedWebView?.insertLink(argHRef.map { LinkAddress.isRelativePath($0) ? LinkAddress.encoded($0) : $0 })
         }
         dismiss()
     }
@@ -145,7 +146,7 @@ struct LinkInsertView: View {
     private func isSavable() -> Bool {
         if selectedHeaderIndex != nil { return true }
         guard let argHRef else { return false }
-        return argHRef.isValidURL
+        return argHRef.isValidURL || LinkAddress.isRelativePath(argHRef)
     }
     
     private func isRemovable() -> Bool {

@@ -52,6 +52,10 @@
 	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
+	<key>CFBundleHelpBookFolder</key>
+	<string>MarkupEditor.help</string>
+	<key>CFBundleHelpBookName</key>
+	<string>MarkupEditor Help</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>

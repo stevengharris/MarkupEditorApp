@@ -208,8 +208,8 @@ table {
 table th, table td {
   padding: 6px 13px;
   min-width: 6ch;
-  /* Lets an unbreakable word break, so a column can shrink and the table fits the editor's width. */
-  overflow-wrap: anywhere;
+  /* A word breaks only when it cannot fit the cell, so a column never shrinks below its longest word. */
+  overflow-wrap: break-word;
 }
 
 /* The base `code` rule is white-space: pre, which keeps a code span in a cell from wrapping. */
