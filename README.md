@@ -53,7 +53,7 @@ Download [MarkupEditor.pkg](https://github.com/stevengharris/MarkupEditorApp/rel
 
 ### Subscription
 
-A subscription buys in-app and automatic updates and supports ongoing development of the MarkupEditor. To subscribe for $12/year, use the Subscribe button on the [downloads page](https://markupeditor.app/downloads), then connect your account in the app's Settings. Without a subscription, you update by downloading and installing a new package yourself.
+A subscription buys in-app automatic or manual updates and supports ongoing development of the MarkupEditor. To subscribe for $12/year, use the Subscribe button on the [downloads page](https://markupeditor.app/downloads), then connect your account in the app's Settings. Without a subscription, you update by downloading and installing a new package yourself.
 
 ### Open Source Build/Install
 
