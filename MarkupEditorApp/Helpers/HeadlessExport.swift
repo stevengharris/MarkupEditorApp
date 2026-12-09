@@ -50,10 +50,6 @@ final class HeadlessExport: MarkupDelegate {
 
     /// Runs the conversion and exits the process; it does not return.
     static func run(_ mode: Mode) -> Never {
-        if BuildVariant.isExpired() {
-            FileHandle.standardError.write(Data("The MarkupEditor evaluation has expired; export is unavailable.\n".utf8))
-            exit(1)
-        }
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
         let input = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)

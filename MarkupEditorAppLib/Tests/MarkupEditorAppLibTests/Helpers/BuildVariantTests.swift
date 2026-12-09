@@ -9,64 +9,40 @@ import Foundation
 
 struct BuildVariantTests {
 
-    @Test func noMarkersIsDevelopment() {
-        #expect(BuildVariant.resolve(from: [:]) == .development)
+    private let official: [String: Any] = ["MarkupEditorOfficialRelease": "YES"]
+    private let beta: [String: Any] = ["MarkupEditorOfficialRelease": "YES", "MarkupEditorBeta": "YES"]
+
+    @Test func officialMarkerIsRelease() {
+        #expect(BuildVariant.resolve(from: official) == .release)
     }
 
-    @Test func nilInfoDictionaryIsDevelopment() {
+    // Both Info.plists always carry the Beta key, empty for a release.
+    @Test func officialMarkerWithEmptyBetaIsRelease() {
+        let info: [String: Any] = ["MarkupEditorOfficialRelease": "YES", "MarkupEditorBeta": ""]
+        #expect(BuildVariant.resolve(from: info) == .release)
+    }
+
+    @Test func officialAndBetaMarkersIsBeta() {
+        #expect(BuildVariant.resolve(from: beta) == .beta)
+    }
+
+    @Test func noMarkersIsDevelopment() {
+        #expect(BuildVariant.resolve(from: [:]) == .development)
         #expect(BuildVariant.resolve(from: nil) == .development)
     }
 
-    @Test func evalMarkerIsEvaluation() {
-        #expect(BuildVariant.resolve(from: ["MarkupEditorEvalVersion": "YES"]) == .evaluation)
+    @Test func betaMarkerWithoutOfficialMarkerIsDevelopment() {
+        #expect(BuildVariant.resolve(from: ["MarkupEditorBeta": "YES"]) == .development)
     }
 
-    @Test func unlimitedMarkerIsUnlimited() {
-        #expect(BuildVariant.resolve(from: ["MarkupEditorUnlimitedVersion": "YES"]) == .unlimited)
+    @Test(arguments: ["", "$(MARKUPEDITOR_OFFICIAL_RELEASE)"])
+    func emptyOrUnresolvedSettingIsDevelopment(value: String) {
+        #expect(BuildVariant.resolve(from: ["MarkupEditorOfficialRelease": value]) == .development)
     }
 
-    @Test func unresolvedBuildSettingLiteralIsDevelopment() {
-        // A config that never defines the build setting substitutes nothing,
-        // so Xcode leaves the literal unexpanded rather than resolving to "".
-        #expect(BuildVariant.resolve(from: ["MarkupEditorEvalVersion": "$(MARKUPEDITOR_EVAL_VERSION)"]) == .development)
-    }
-
-    @Test func bothMarkersSetPrefersEvaluation() {
-        let info = ["MarkupEditorEvalVersion": "YES", "MarkupEditorUnlimitedVersion": "YES"]
-        #expect(BuildVariant.resolve(from: info) == .evaluation)
-    }
-
-    @Test func expiryDateIsNilOutsideEvaluationBuild() {
-        #expect(BuildVariant.current != .evaluation)
-        #expect(BuildVariant.expiryDate() == nil)
-    }
-
-    @Test func isExpiredIsFalseOutsideEvaluationBuild() {
-        #expect(!BuildVariant.isExpired())
-    }
-
-    @Test func noExpiryIsNotExpired() {
-        #expect(!BuildVariant.isExpired(expiry: nil, now: .now))
-    }
-
-    @Test func beforeExpiryIsNotExpired() {
-        let now = Date()
-        #expect(!BuildVariant.isExpired(expiry: now.addingTimeInterval(60), now: now))
-    }
-
-    @Test func atExpiryIsExpired() {
-        let now = Date()
-        #expect(BuildVariant.isExpired(expiry: now, now: now))
-    }
-
-    @Test func afterExpiryIsExpired() {
-        let now = Date()
-        #expect(BuildVariant.isExpired(expiry: now.addingTimeInterval(-60), now: now))
-    }
-
-    @Test func labelsAreDistinct() {
-        #expect(BuildVariant.evaluation.label == "Evaluation")
-        #expect(BuildVariant.unlimited.label == "Unlimited")
-        #expect(BuildVariant.development.label == "Development")
+    @Test func versionTextForEachVariant() {
+        #expect(BuildVariant.versionString(version: "0.9.15", build: "20261215", variant: .release) == "0.9.15 (20261215)")
+        #expect(BuildVariant.versionString(version: "0.9.15", build: "20261215", variant: .beta) == "0.9.15 (20261215) Beta")
+        #expect(BuildVariant.versionString(version: "0.9.15", build: "20261215", variant: .development) == "0.9.15 (20261215) Development")
     }
 }

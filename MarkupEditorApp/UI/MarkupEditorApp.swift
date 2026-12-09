@@ -11,7 +11,6 @@ import MarkupEditorAppLib
 
 struct MarkupEditorApp: App {
     
-    static let firstLaunchDateKey = BuildVariant.firstLaunchDateKey
     static let hasSetupPluginsKey = "hasSetupPluginsKey"
     static let hasSeenWelcomeKey = "hasSeenWelcomeKey"
     /// Scene id of the document window, which is also its `NSWindow` identifier.
@@ -27,25 +26,10 @@ struct MarkupEditorApp: App {
     @AppStorage(Self.hasSeenWelcomeKey) private var hasSeenWelcome = false
     @AppStorage(Self.hasSetupPluginsKey) private var hasSetupPlugins = false
     
-#if EVAL_VERSION
-    /// The evaluation had expired when the app launched. Fixed at launch so a document is never
-    /// swapped out from under the user when the expiration passes mid-session.
-    private let expiredAtLaunch = EvaluationManager.isExpiredAtLaunch()
-#endif
-
     var body: some Scene {
         Window("MarkupEditor", id: Self.mainWindowID) {
-#if EVAL_VERSION
-            if expiredAtLaunch {
-                ExpiredDocumentRedirect()
-            } else {
-                MarkupDocumentView()
-                    .environment(editLog)
-            }
-#else
             MarkupDocumentView()
                 .environment(editLog)
-#endif
         }
         .defaultSize(AppConfig.shared.documentWindowSize)
         Settings {
@@ -64,21 +48,7 @@ struct MarkupEditorApp: App {
                 .environment(editLog)
         }
         .windowResizability(.contentSize)
-#if EVAL_VERSION
-        // An expired evaluation presents the Welcome even if it was already seen, because
-        // WelcomeView is what hands off to the upgrade window.
-        .defaultLaunchBehavior(!hasSeenWelcome || expiredAtLaunch ? .presented : .automatic)
-#else
         .defaultLaunchBehavior(!hasSeenWelcome ? .presented : .automatic)
-#endif
-#if EVAL_VERSION
-        Window("Upgrade to Unlimited", id: "upgrade") {
-            UpgradeView()
-        }
-        .windowResizability(.contentSize)
-        .restorationBehavior(.disabled)
-        .defaultLaunchBehavior(.suppressed)
-#endif
     }
     
     init() {
@@ -122,22 +92,3 @@ struct MarkupEditorApp: App {
     }
 
 }
-
-#if EVAL_VERSION
-/// Stands in for the document window on an expired evaluation. A Finder open still creates
-/// the main window, so this hands off to the upgrade window and closes itself before any
-/// editor view exists.
-private struct ExpiredDocumentRedirect: View {
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
-
-    var body: some View {
-        Color.clear
-            .frame(width: 1, height: 1)
-            .task {
-                openWindow(id: "upgrade")
-                dismissWindow(id: MarkupEditorApp.mainWindowID)
-            }
-    }
-}
-#endif

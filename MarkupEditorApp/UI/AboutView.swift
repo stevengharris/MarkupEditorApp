@@ -23,10 +23,6 @@ struct AboutView: View {
                 .font(.title2.bold())
             Text(MarkupEditorApp.versionString)
                 .foregroundStyle(.secondary)
-            if let expiry = BuildVariant.expiryDate() {
-                Text("Evaluation \(BuildVariant.isExpired() ? "ended" : "ends") \(expiry.formatted(date: .abbreviated, time: .shortened))")
-                    .foregroundStyle(.secondary)
-            }
             Button("Release Notes") {
                 NotificationCenter.default.post(name: .showReleaseNotes, object: nil)
                 dismissWindow(id: MarkupEditorApp.aboutWindowID)

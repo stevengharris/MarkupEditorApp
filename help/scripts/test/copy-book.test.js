@@ -46,7 +46,7 @@ function copy(configuration) {
     return { status: result.status, copied, output: `${result.stdout}${result.stderr}` }
 }
 
-const STRICT = ['Release', 'Release-Eval', 'Release-Unlimited']
+const STRICT = ['Release']
 
 describe.skipIf(!hasPlutil)('copy-book.sh', () => {
     it.each(STRICT)('fails in %s when the book is missing', (configuration) => {

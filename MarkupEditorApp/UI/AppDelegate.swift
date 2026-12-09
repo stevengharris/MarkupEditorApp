@@ -43,8 +43,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Set by handleQuit after the user confirms quit via the window-close path,
     /// so applicationShouldTerminate skips the second check.
     static var skipTerminateCheck = false
-    /// An expired evaluation is showing only the upgrade window; no document window may open.
-    static var upgradeOnly = false
     /// Set by applicationShouldTerminate when it returns .terminateLater (Cmd+Q path),
     /// so handleQuit knows to call NSApp.reply instead of NSApp.terminate.
     static var isRespondingToTerminateQuery = false
@@ -124,10 +122,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case .closeNow:
             window?.close()
         }
-    }
-
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        !Self.upgradeOnly
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -294,14 +288,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     
     @objc private func resetWelcome(_ sender: Any?) {
         NotificationCenter.default.post(name: .resetWelcome, object: nil)
-    }
-    
-    @objc private func setExpired(_ sender: Any?) {
-        NotificationCenter.default.post(name: .setExpired, object: nil)
-    }
-    
-    @objc private func setUnexpired(_ sender: Any?) {
-        NotificationCenter.default.post(name: .setUnexpired, object: nil)
     }
 #endif
 
@@ -536,8 +522,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         developMenu.addItem(NSMenuItem(title: "Clear UserDefaults", action: #selector(clearUserDefaults(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Clear Cache Directory", action: #selector(clearCacheDir(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Show Welcome", action: #selector(resetWelcome(_:)), keyEquivalent: ""))
-        developMenu.addItem(NSMenuItem(title: "Set Eval Expired", action: #selector(setExpired(_:)), keyEquivalent: ""))
-        developMenu.addItem(NSMenuItem(title: "Set Eval Unexpired", action: #selector(setUnexpired(_:)), keyEquivalent: ""))
         developMenuItem.submenu = developMenu
         mainMenu.addItem(developMenuItem)
 #endif

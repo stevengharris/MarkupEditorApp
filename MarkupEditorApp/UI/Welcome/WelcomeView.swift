@@ -22,15 +22,12 @@ struct WelcomeView: View {
     private let pageWidth: CGFloat = 420
     @State private var page = Page.thanks
     @State private var plugins = PluginsWelcomeModel()
-    // Fixed when the welcome is created, so the text and Next behavior can't change mid-display.
-    @State private var expirationDate: Date?
-    @State private var isExpired: Bool
 
     var body: some View {
         VStack(spacing: 16) {
             // All pages stay in the layout so the window is always as tall as the tallest one.
             ZStack {
-                ThanksView(variant: BuildVariant.current, expirationDate: expirationDate, isExpired: isExpired)
+                ThanksView(variant: BuildVariant.current)
                     .frame(width: pageWidth)
                     .pageVisibility(page == .thanks)
                 // The pages with a description and a box are aligned at the top, so their text lines up.
@@ -46,13 +43,7 @@ struct WelcomeView: View {
             .frame(width: pageWidth)
             HStack {
                 Button("Next") {
-                    if isExpired {
-                        AppDelegate.upgradeOnly = true
-                        openWindow(id: "upgrade")
-                        dismissWindow(id: "welcome")
-                    } else {
-                        next()
-                    }
+                    next()
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(plugins.isInstalling)
@@ -96,18 +87,6 @@ struct WelcomeView: View {
         openWindow(id: MarkupEditorApp.mainWindowID)
         dismissWindow(id: "welcome")
     }
-
-    init() {
-        #if EVAL_VERSION
-        // Recorded before the expiry is read below.
-        if EvaluationManager.firstLaunchDate == nil {
-            EvaluationManager.recordFirstLaunch(Date())
-        }
-        #endif
-        _expirationDate = State(initialValue: BuildVariant.expiryDate())
-        _isExpired = State(initialValue: BuildVariant.isExpired())
-    }
-    
 }
 
 #Preview {

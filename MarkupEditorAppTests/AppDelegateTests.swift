@@ -52,28 +52,13 @@ import MarkupEditorAppLib
     }
 }
 
-// .serialized prevents races on the shared static AppDelegate.upgradeOnly
-@MainActor @Suite(.serialized) struct AppDelegateReopenTests {
-
-    @Test func testReopenIsHandledByDefault() {
-        AppDelegate.upgradeOnly = false
-        #expect(AppDelegate().applicationShouldHandleReopen(NSApplication.shared, hasVisibleWindows: false))
-    }
-
-    @Test func testReopenIsSuppressedWhenUpgradeOnly() {
-        AppDelegate.upgradeOnly = true
-        defer { AppDelegate.upgradeOnly = false }
-        #expect(!AppDelegate().applicationShouldHandleReopen(NSApplication.shared, hasVisibleWindows: false))
-    }
-}
-
 @MainActor struct SettingsDismissalTests {
 
     @Test func testClosingTheDocumentWindowDismissesSettings() {
         #expect(MarkupDocumentView.dismissesSettings(whenClosingWindow: MarkupEditorApp.mainWindowID))
     }
 
-    @Test(arguments: ["SUStatus", "com_apple_SwiftUI_Settings_window", "welcome", "upgrade", ""])
+    @Test(arguments: ["SUStatus", "com_apple_SwiftUI_Settings_window", "welcome", ""])
     func testClosingAnotherWindowLeavesSettingsOpen(identifier: String) {
         #expect(!MarkupDocumentView.dismissesSettings(whenClosingWindow: identifier))
     }
@@ -95,7 +80,7 @@ import MarkupEditorAppLib
         #expect(action == .closeNow)
     }
 
-    @Test(arguments: ["welcome", "upgrade", "com_apple_SwiftUI_Settings_window", ""])
+    @Test(arguments: ["welcome", "com_apple_SwiftUI_Settings_window", ""])
     func testClosingAnotherWindowJustCloses(identifier: String) {
         #expect(AppDelegate.closeAction(forWindowIdentifier: identifier, skipTerminateCheck: false) == .closeNow)
     }

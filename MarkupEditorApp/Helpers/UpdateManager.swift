@@ -90,12 +90,6 @@ final class UpdateManager: NSObject, SPUUpdaterDelegate {
         controller?.checkForUpdates(nil)
     }
 
-    /// An Evaluation build's version sorts below the matching Unlimited build, so the
-    /// upgrade is an ordinary update.
-    func upgradeToUnlimited() {
-        checkNow()
-    }
-
     func feedURLString(for updater: SPUUpdater) -> String? {
         feedURL?.absoluteString
     }

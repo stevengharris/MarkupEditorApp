@@ -11,12 +11,6 @@ import MarkupEditorAppLib
 struct ThanksView: View {
     
     let variant: BuildVariant
-    let expirationDate: Date?
-    let isExpired: Bool
-
-    private var expirationText: String {
-        expirationDate?.formatted(date: .abbreviated, time: .shortened) ?? "an unknown date"
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -27,21 +21,18 @@ struct ThanksView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             Group {
             switch variant {
-            case .evaluation where isExpired:
+            case .release:
                 Text(
-                    "This is an Evaluation version that expired on \(expirationText). Subscribe and download the unlimited version at https://markupeditor.app/downloads."
+                    "MarkupEditor is free. A subscription at https://markupeditor.app supports its development and lets the app install new versions for you, either manually or automatically."
                 )
-            case .evaluation:
+            case .beta:
                 Text(
-                    "This is an Evaluation version that will expire on \(expirationText). To support MarkupEditor development and get automatic updates, subscribe and download the unlimited version at https://markupeditor.app/downloads."
-                )
-            case .unlimited:
-                Text(
-                    "This is an Unlimited version. Thank you for subscribing and supporting MarkupEditor development!"
+                    "This is a Beta release. Please monitor https://github.com/stevengharris/MarkupEditorApp/releases for additional Beta releases. Subscribe at https://markupeditor.app for production release updates."
                 )
             case .development:
                 Text(
-                    "This is a Development version built from source. To support MarkupEditor development and get automatic updates, subscribe at https://markupeditor.app/downloads.")
+                    "This is a Development version built from source. To support MarkupEditor development, subscribe at https://markupeditor.app."
+                )
             }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,18 +44,14 @@ struct ThanksView: View {
     
 }
 
-#Preview("Expired evaluation") {
-    ThanksView(variant: .evaluation, expirationDate: Date(), isExpired: true)
+#Preview("Release") {
+    ThanksView(variant: .release)
 }
 
-#Preview("Evaluation") {
-    ThanksView(variant: .evaluation, expirationDate: Date().addingTimeInterval(7 * 24 * 60 * 60), isExpired: false)
-}
-
-#Preview("Unlimited") {
-    ThanksView(variant: .unlimited, expirationDate: nil, isExpired: false)
+#Preview("Beta") {
+    ThanksView(variant: .beta)
 }
 
 #Preview("Development") {
-    ThanksView(variant: .development, expirationDate: nil, isExpired: false)
+    ThanksView(variant: .development)
 }

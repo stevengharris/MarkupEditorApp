@@ -33,7 +33,5 @@ extension Notification.Name {
     static let menuClearUserDefaults = Notification.Name("menuClearUserDefaults")
     static let menuClearCacheDir = Notification.Name("menuClearCacheDir")
     static let resetWelcome = Notification.Name("resetWelcome")
-    static let setExpired = Notification.Name("setExpired")
-    static let setUnexpired = Notification.Name("setUnexpired")
 #endif
 }

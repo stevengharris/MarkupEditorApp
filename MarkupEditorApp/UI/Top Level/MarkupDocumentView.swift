@@ -235,7 +235,6 @@ struct MarkupDocumentView: View {
         .task {
             for await _ in NotificationCenter.default.notifications(named: .menuClearUserDefaults) {
                 let ud = UserDefaults.standard
-                ud.removeObject(forKey: MarkupEditorApp.firstLaunchDateKey)
                 ud.removeObject(forKey: MarkupEditorApp.hasSeenWelcomeKey)
                 ud.removeObject(forKey: MarkupEditorApp.hasSetupPluginsKey)
                 ud.removeObject(forKey: TemplateSeeding.seededKey)
@@ -285,16 +284,6 @@ struct MarkupDocumentView: View {
             for await _ in NotificationCenter.default.notifications(named: .resetWelcome) {
                 hasSeenWelcome = false
                 openWindow(id: "welcome")
-            }
-        }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: .setExpired) {
-                UserDefaults.standard.setValue(Date.distantPast, forKey: MarkupEditorApp.firstLaunchDateKey)
-            }
-        }
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: .setUnexpired) {
-                UserDefaults.standard.setValue(Date.distantFuture, forKey: MarkupEditorApp.firstLaunchDateKey)
             }
         }
 #endif

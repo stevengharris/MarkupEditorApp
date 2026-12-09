@@ -7,8 +7,7 @@ import SwiftUI
 import AppKit
 import MarkupEditorAppLib
 
-/// Connection to a markupeditor.app account, whose subscription unlocks the
-/// Unlimited version and its updates.
+/// Connection to a markupeditor.app account, whose subscription enables in-app updates.
 struct SubscriptionSettingsSection: View {
 
     @State private var isConnecting = false
@@ -46,11 +45,7 @@ struct SubscriptionSettingsSection: View {
                 LabeledContent("Subscription:", value: member.isPaid ? "Active" : "None")
                 LabeledContent("") {
                     HStack {
-                        if member.isPaid {
-                            if BuildVariant.current == .evaluation {
-                                Button("Install Unlimited Version", action: install)
-                            }
-                        } else {
+                        if !member.isPaid {
                             Button("Subscribe…", action: subscribe)
                         }
                         Button("Disconnect", action: disconnect)
@@ -68,7 +63,7 @@ struct SubscriptionSettingsSection: View {
                 }
             }
             LabeledContent("") {
-                Text("Connecting this app to your markupeditor.app account lets it install the Unlimited version and its updates.")
+                Text("A paid markupeditor.app subscription lets this app install updates.")
                     .font(.subheadline)
                     .frame(width: 320, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -91,10 +86,6 @@ struct SubscriptionSettingsSection: View {
 
     private func disconnect() {
         Task { await model.disconnect() }
-    }
-
-    private func install() {
-        UpdateManager.shared.upgradeToUnlimited()
     }
 
     private func subscribe() {

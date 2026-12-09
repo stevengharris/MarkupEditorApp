@@ -67,13 +67,11 @@
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
-	<string>$(CURRENT_PROJECT_VERSION)$(MARKUPEDITOR_BUILD_SUFFIX)</string>
-	<key>MarkupEditorEvalVersion</key>
-	<string>$(MARKUPEDITOR_EVAL_VERSION)</string>
-	<key>MarkupEditorEvalBetaDays</key>
-	<string>$(MARKUPEDITOR_EVAL_BETA_DAYS)</string>
-	<key>MarkupEditorUnlimitedVersion</key>
-	<string>$(MARKUPEDITOR_UNLIMITED_VERSION)</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>MarkupEditorOfficialRelease</key>
+	<string>$(MARKUPEDITOR_OFFICIAL_RELEASE)</string>
+	<key>MarkupEditorBeta</key>
+	<string>$(MARKUPEDITOR_BETA)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>

@@ -54,7 +54,7 @@ struct GeneralSettingsView: View {
                     }
                     .padding(.bottom, 8)
                     SubscriptionSettingsSection()
-                    if subscription.isPaidConnected, BuildVariant.current != .evaluation {
+                    if subscription.isPaidConnected {
                         UpdateSettingsSection()
                     }
                 }
