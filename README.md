@@ -45,15 +45,15 @@ Select a thumbnail to watch the video.
 
 ## Installation Options
 
-MarkupEditor requires macOS 26 or later. You have three installation options. You also might qualify for a complimentary subscription providing free access to the Unlimited Version.
+MarkupEditor requires macOS 26 or later. You can install the free pre-built package or build it from source. A subscription adds in-app and automatic updates, and you might qualify for a complimentary one.
 
-### Evaluation Version Package
+### Package
 
-Download the latest [release](https://github.com/stevengharris/MarkupEditorApp/releases) of `MarkupEditor-Eval-<version>.pkg` and run it. This package installs `MarkupEditor.app` in your `Applications` directory along with the `markup` command line utility. The installed app triggers a two-week evaluation time limit from the time you open it. The Evaluation Version makes it easy to try out the MarkupEditor. If you like it and want to avoid the time limitation, you need to either build it yourself from source or subscribe to get access to the Unlimited Version.
+Download [MarkupEditor.pkg](https://github.com/stevengharris/MarkupEditorApp/releases/latest/download/MarkupEditor.pkg) and run it. This package installs `MarkupEditor.app` in your `Applications` directory along with the `markup` command line utility. It is free, with no time limit and no account. All releases are listed on the [releases page](https://github.com/stevengharris/MarkupEditorApp/releases).
 
-### Unlimited Version Package
+### Subscription
 
-To support ongoing MarkupEditor app development and to gain access to the pre-built non-time-limited package, go to [https://markupeditor.app](https://markupeditor.app/) and subscribe for $12/year. Once you have subscribed, you will have access to the [downloads page](https://markupeditor.app/downloads) for the Unlimited Version. The Unlimited Version has no license key and does not check if your subscription is valid, so you can use it for as long as it works without renewing your subscription.
+A subscription buys in-app and automatic updates and supports ongoing development of the MarkupEditor. To subscribe for $12/year, use the Subscribe button on the [downloads page](https://markupeditor.app/downloads), then connect your account in the app's Settings. Without a subscription, you update by downloading and installing a new package yourself.
 
 ### Open Source Build/Install
 
@@ -73,15 +73,15 @@ Then put the resulting binary on your PATH by adding a symlink, for example:
 sudo ln -sf "$(pwd)/build/Build/Products/Release/markup" /usr/local/bin/markup
 ```
 
-Note that both the Evaluation Version and Unlimited Version packages install the command line tool and symlink as part of the installation process, because the command line tool is part of the package.
+Note that the package installs the command line tool and its symlink as part of the installation process.
 
 #### Xcode Schemes
 
-As a developer, probably only the `MarkupEditorApp` and `MarkupEditorCLI` schemes will be of use. `MarkupEditorApp-Unlimited` and `MarkupEditorApp-Eval` build the same `MarkupEditorApp` target under different configurations and are only used as part of the package publishing process.
+The schemes are `MarkupEditorApp`, which builds the app, and `MarkupEditorCLI`, which builds the command line utility.
 
 ### Complimentary Subscription
 
-If you fall in any of the following categories, you qualify for a complimentary subscription that provides access to the Unlimited Version:
+If you fall in any of the following categories, you qualify for a complimentary subscription, which gives you in-app and automatic updates:
 
 * You live in a country fighting an aggressive, oligarchic regime threatening its sovereignty. For example: you live in Canada or Ukraine.
 
@@ -91,11 +91,11 @@ If you fall in any of the following categories, you qualify for a complimentary 
 
 * You can't afford the subscription right now.
 
-First, set up an account on <https://markupeditor.app> so I can identify you. Then, send an email to [freepass@markupeditor.app](mailto:freepass@markupeditor.app) with a link and/or very brief intro, and I will set up the complimentary subscription giving you access to the Unlimited Version.
+First, set up an account on <https://markupeditor.app> so I can identify you. Then, send an email to [freepass@markupeditor.app](mailto:freepass@markupeditor.app) with a link and/or very brief intro, and I will set up the complimentary subscription.
 
 ## Command Line Utility
 
-Installation of the Evaluation or Unlimited version package also installs a command line utility. From the command line:
+Installing the package also installs a command line utility. From the command line:
 
 > `markup <filename>`
 
@@ -153,7 +153,7 @@ Consult the [README.md](https://github.com/stevengharris/MarkupEditorApp/tree/ma
 
 ## Privacy
 
-You own your documents locally, and the app does not track anything about you. You can build the MarkupEditor from source, use it, and extend it yourself. The Evaluation and Unlimited versions provided from [this repository](https://github.com/stevengharris/MarkupEditorApp/releases) and from <https://markupeditor.app/downloads> are built from exactly the same source provided here.
+You own your documents locally, and the app does not track anything about you. You can build the MarkupEditor from source, use it, and extend it yourself. The packages on the [releases page](https://github.com/stevengharris/MarkupEditorApp/releases) are built from exactly the same source provided here.
 
 The MarkupEditor itself does not require network access to run at any time. However, documents you edit or load into the MarkupEditor may connect to the network as they serve remote images. Plugins, like the GeoJSON plugin, may also connect to other sites - for example, to serve map tiles.
 
@@ -161,7 +161,7 @@ The plugin catalog presented in the MarkupEditor app is hosted as part of this r
 
 The MarkupEditor CLI includes an MCP server that allows an AI assistant to connect to the running MarkupEditor app. *AI-assisted editing is an opt-in feature*. When you opt-in in Settings, MarkupEditor requires you to acknowledge the privacy implications, since the AI assistant you use may expose the document you are editing to a remote service. If you opt-in, you will be subject to the privacy policy of the AI assistant when you connect it to the MarkupEditor. The MarkupEditor will prompt you to approve the connection when your AI assistant tries to connect.
 
-When you subscribe to get access to the Unlimited Version, you need to identify yourself with an email address. Account activity to check your subscription status and download app updates interacts with the [MarkupEditor web site](https://markupeditor.app). The site redirects update downloads to its file storage (storage.ghost.io), which receives no account information. Account and update requests stop when you disconnect.
+When you subscribe, you need to identify yourself with an email address. Account activity to check your subscription status and look for updates interacts with the [MarkupEditor web site](https://markupeditor.app). Updates are downloaded from GitHub, which receives no account information. Account and update requests stop when you disconnect.
 
 See the [Privacy Policy](https://markupeditor.app/privacy) and [Terms of Use](https://markupeditor.app/terms-of-use) on the [web site](https://markupeditor.app).
 
