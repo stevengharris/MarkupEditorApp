@@ -19,6 +19,25 @@ struct MarkupEditorApp: App {
     static let aboutWindowID = "about"
     
     static var versionString: String { BuildVariant.versionString }
+
+#if DEBUG
+    /// Debug builds are source builds, which never show the update notice. This preference makes the
+    /// notice logic treat the build as an official release, without changing the version shown.
+    static let treatAsOfficialReleaseKey = "treatAsOfficialRelease"
+#endif
+
+    /// The variant the update notice decides by.
+    static var noticeVariant: BuildVariant {
+#if DEBUG
+        if UserDefaults.standard.bool(forKey: treatAsOfficialReleaseKey) { return .release }
+#endif
+        return BuildVariant.current
+    }
+
+    /// Whether the update notice is waiting for a window to show it.
+    static let updateNotice = UpdateNoticeState()
+    /// The start-up subscription check, so the notice can wait for it instead of asking the site again.
+    static let subscriptionCheck = Task { await SubscriptionModel.shared.refresh() }
     
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var editLog = EditLog.shared
@@ -54,7 +73,14 @@ struct MarkupEditorApp: App {
     init() {
         _ = UpdateManager.shared
         AppControl.shared.reconcile()
-        Task { await SubscriptionModel.shared.refresh() }
+        _ = Self.subscriptionCheck
+        Self.updateNotice.evaluate(
+            defaults: .standard,
+            runningBuild: BuildVariant.build,
+            welcomeFinished: UserDefaults.standard.bool(forKey: Self.hasSeenWelcomeKey),
+            variant: Self.noticeVariant,
+            isTestRun: SingleInstance.isTestRun
+        )
         _ = SubscriptionModel.reconnectRefresher
         MarkupEditor.allowLocalImages = true
         // Keep WebKit from substituting curly quotes and em dashes as text is typed. A smart quote

@@ -172,6 +172,7 @@ struct MarkupDocumentView: View {
         .popover(isPresented: $showTableEditDialog, attachmentAnchor: popupAnchor) {
             TableEditView(presented: $showTableEditDialog)
         }
+        .updateNoticeAlert()
         .sheet(item: $runDialog) { model in
             RunShortcutView(model: model) { runDialog = nil }
         }
@@ -237,6 +238,8 @@ struct MarkupDocumentView: View {
                 let ud = UserDefaults.standard
                 ud.removeObject(forKey: MarkupEditorApp.hasSeenWelcomeKey)
                 ud.removeObject(forKey: MarkupEditorApp.hasSetupPluginsKey)
+                ud.removeObject(forKey: UpdateNoticeState.lastRunBuildKey)
+                ud.removeObject(forKey: MarkupEditorApp.treatAsOfficialReleaseKey)
                 ud.removeObject(forKey: TemplateSeeding.seededKey)
                 ud.removeObject(forKey: ConfigKeys.toolbar)
                 ud.removeObject(forKey: ConfigKeys.keymap)
@@ -278,6 +281,11 @@ struct MarkupDocumentView: View {
                 default:
                     return
                 }
+            }
+        }
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: .menuForgetLastRunBuild) {
+                UserDefaults.standard.removeObject(forKey: UpdateNoticeState.lastRunBuildKey)
             }
         }
         .task {

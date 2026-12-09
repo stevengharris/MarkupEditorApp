@@ -289,6 +289,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func resetWelcome(_ sender: Any?) {
         NotificationCenter.default.post(name: .resetWelcome, object: nil)
     }
+
+    @objc private func forgetLastRunBuild(_ sender: Any?) {
+        NotificationCenter.default.post(name: .menuForgetLastRunBuild, object: nil)
+    }
+
+    @objc private func toggleOfficialRelease(_ sender: Any?) {
+        let defaults = UserDefaults.standard
+        defaults.set(!defaults.bool(forKey: MarkupEditorApp.treatAsOfficialReleaseKey), forKey: MarkupEditorApp.treatAsOfficialReleaseKey)
+    }
 #endif
 
     /// Fills Export and Import submenus from the plugin manifest.
@@ -522,6 +531,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         developMenu.addItem(NSMenuItem(title: "Clear UserDefaults", action: #selector(clearUserDefaults(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Clear Cache Directory", action: #selector(clearCacheDir(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Show Welcome", action: #selector(resetWelcome(_:)), keyEquivalent: ""))
+        developMenu.addItem(NSMenuItem(title: "Forget Last Run Build", action: #selector(forgetLastRunBuild(_:)), keyEquivalent: ""))
+        developMenu.addItem(NSMenuItem(title: "Treat as Official Release", action: #selector(toggleOfficialRelease(_:)), keyEquivalent: ""))
         developMenuItem.submenu = developMenu
         mainMenu.addItem(developMenuItem)
 #endif
@@ -695,6 +706,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
+#if DEBUG
+        case #selector(toggleOfficialRelease(_:)):
+            menuItem.state = UserDefaults.standard.bool(forKey: MarkupEditorApp.treatAsOfficialReleaseKey) ? .on : .off
+            return true
+#endif
         case #selector(undoEdit(_:)):
             if let textView = focusedTextView { return textView.undoManager?.canUndo ?? false }
             return MarkupEditor.selectedWebView?.validateMenuItem(NSMenuItem(title: "", action: #selector(MarkupWKWebView.undoFromMenu(_:)), keyEquivalent: "")) ?? false

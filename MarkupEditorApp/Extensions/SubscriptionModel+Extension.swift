@@ -3,6 +3,7 @@
 //  MarkupEditorApp
 //
 
+import AppKit
 import Foundation
 import MarkupEditorAppLib
 
@@ -27,6 +28,13 @@ extension SubscriptionModel {
 
     /// Re-confirms the member session when the network returns after the site was unreachable.
     static let reconnectRefresher = ReconnectRefresher(model: shared, connectivity: NetworkConnectivity.updates())
+
+    /// Opens the Downloads page, where a subscription is bought.
+    static func openDownloadsPage() {
+        if let url = URL(string: "https://www.markupeditor.app/downloads/") {
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     private static var memberService: MemberService {
 #if DEBUG

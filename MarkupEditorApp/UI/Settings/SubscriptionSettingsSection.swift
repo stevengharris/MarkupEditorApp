@@ -89,8 +89,6 @@ struct SubscriptionSettingsSection: View {
     }
 
     private func subscribe() {
-        if let url = URL(string: "https://www.markupeditor.app/downloads/") {
-            NSWorkspace.shared.open(url)
-        }
+        SubscriptionModel.openDownloadsPage()
     }
 }
