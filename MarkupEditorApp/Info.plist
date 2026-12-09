@@ -68,8 +68,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>MarkupEditorOfficialRelease</key>
-	<string>$(MARKUPEDITOR_OFFICIAL_RELEASE)</string>
+	<key>MarkupEditorRelease</key>
+	<string>$(MARKUPEDITOR_RELEASE)</string>
 	<key>MarkupEditorBeta</key>
 	<string>$(MARKUPEDITOR_BETA)</string>
 	<key>LSApplicationCategoryType</key>

@@ -239,7 +239,7 @@ struct MarkupDocumentView: View {
                 ud.removeObject(forKey: MarkupEditorApp.hasSeenWelcomeKey)
                 ud.removeObject(forKey: MarkupEditorApp.hasSetupPluginsKey)
                 ud.removeObject(forKey: UpdateNoticeState.lastRunBuildKey)
-                ud.removeObject(forKey: MarkupEditorApp.treatAsOfficialReleaseKey)
+                ud.removeObject(forKey: MarkupEditorApp.treatAsReleaseKey)
                 ud.removeObject(forKey: TemplateSeeding.seededKey)
                 ud.removeObject(forKey: ConfigKeys.toolbar)
                 ud.removeObject(forKey: ConfigKeys.keymap)

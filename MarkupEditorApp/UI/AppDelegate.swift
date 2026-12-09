@@ -294,9 +294,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NotificationCenter.default.post(name: .menuForgetLastRunBuild, object: nil)
     }
 
-    @objc private func toggleOfficialRelease(_ sender: Any?) {
+    @objc private func toggleRelease(_ sender: Any?) {
         let defaults = UserDefaults.standard
-        defaults.set(!defaults.bool(forKey: MarkupEditorApp.treatAsOfficialReleaseKey), forKey: MarkupEditorApp.treatAsOfficialReleaseKey)
+        defaults.set(!defaults.bool(forKey: MarkupEditorApp.treatAsReleaseKey), forKey: MarkupEditorApp.treatAsReleaseKey)
     }
 #endif
 
@@ -532,7 +532,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         developMenu.addItem(NSMenuItem(title: "Clear Cache Directory", action: #selector(clearCacheDir(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Show Welcome", action: #selector(resetWelcome(_:)), keyEquivalent: ""))
         developMenu.addItem(NSMenuItem(title: "Forget Last Run Build", action: #selector(forgetLastRunBuild(_:)), keyEquivalent: ""))
-        developMenu.addItem(NSMenuItem(title: "Treat as Official Release", action: #selector(toggleOfficialRelease(_:)), keyEquivalent: ""))
+        developMenu.addItem(NSMenuItem(title: "Treat as Release", action: #selector(toggleRelease(_:)), keyEquivalent: ""))
         developMenuItem.submenu = developMenu
         mainMenu.addItem(developMenuItem)
 #endif
@@ -707,8 +707,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
 #if DEBUG
-        case #selector(toggleOfficialRelease(_:)):
-            menuItem.state = UserDefaults.standard.bool(forKey: MarkupEditorApp.treatAsOfficialReleaseKey) ? .on : .off
+        case #selector(toggleRelease(_:)):
+            menuItem.state = UserDefaults.standard.bool(forKey: MarkupEditorApp.treatAsReleaseKey) ? .on : .off
             return true
 #endif
         case #selector(undoEdit(_:)):

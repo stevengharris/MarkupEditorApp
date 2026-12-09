@@ -6,7 +6,7 @@
 import Foundation
 
 /// What kind of build is running, read from Info.plist keys baked in at build time
-/// (MarkupEditorOfficialRelease, MarkupEditorBeta). Shared by MarkupEditorApp and
+/// (MarkupEditorRelease, MarkupEditorBeta). Shared by MarkupEditorApp and
 /// MarkupEditorCLI, each of which carries its own copy of those keys from the same
 /// build settings.
 public enum BuildVariant: Equatable {
@@ -14,10 +14,10 @@ public enum BuildVariant: Equatable {
     case beta
     case development
 
-    /// A build without the official release marker is a development build, whatever
+    /// A build without the release marker is a development build, whatever
     /// else is set, so a build from source never claims to be a release.
     public static func resolve(from info: [String: Any]?) -> BuildVariant {
-        guard (info?["MarkupEditorOfficialRelease"] as? String) == "YES" else { return .development }
+        guard (info?["MarkupEditorRelease"] as? String) == "YES" else { return .development }
         return (info?["MarkupEditorBeta"] as? String) == "YES" ? .beta : .release
     }
 

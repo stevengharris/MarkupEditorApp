@@ -9,20 +9,20 @@ import Foundation
 
 struct BuildVariantTests {
 
-    private let official: [String: Any] = ["MarkupEditorOfficialRelease": "YES"]
-    private let beta: [String: Any] = ["MarkupEditorOfficialRelease": "YES", "MarkupEditorBeta": "YES"]
+    private let release: [String: Any] = ["MarkupEditorRelease": "YES"]
+    private let beta: [String: Any] = ["MarkupEditorRelease": "YES", "MarkupEditorBeta": "YES"]
 
-    @Test func officialMarkerIsRelease() {
-        #expect(BuildVariant.resolve(from: official) == .release)
+    @Test func releaseMarkerIsRelease() {
+        #expect(BuildVariant.resolve(from: release) == .release)
     }
 
     // Both Info.plists always carry the Beta key, empty for a release.
-    @Test func officialMarkerWithEmptyBetaIsRelease() {
-        let info: [String: Any] = ["MarkupEditorOfficialRelease": "YES", "MarkupEditorBeta": ""]
+    @Test func releaseMarkerWithEmptyBetaIsRelease() {
+        let info: [String: Any] = ["MarkupEditorRelease": "YES", "MarkupEditorBeta": ""]
         #expect(BuildVariant.resolve(from: info) == .release)
     }
 
-    @Test func officialAndBetaMarkersIsBeta() {
+    @Test func releaseAndBetaMarkersIsBeta() {
         #expect(BuildVariant.resolve(from: beta) == .beta)
     }
 
@@ -31,13 +31,13 @@ struct BuildVariantTests {
         #expect(BuildVariant.resolve(from: nil) == .development)
     }
 
-    @Test func betaMarkerWithoutOfficialMarkerIsDevelopment() {
+    @Test func betaMarkerWithoutReleaseMarkerIsDevelopment() {
         #expect(BuildVariant.resolve(from: ["MarkupEditorBeta": "YES"]) == .development)
     }
 
-    @Test(arguments: ["", "$(MARKUPEDITOR_OFFICIAL_RELEASE)"])
+    @Test(arguments: ["", "$(MARKUPEDITOR_RELEASE)"])
     func emptyOrUnresolvedSettingIsDevelopment(value: String) {
-        #expect(BuildVariant.resolve(from: ["MarkupEditorOfficialRelease": value]) == .development)
+        #expect(BuildVariant.resolve(from: ["MarkupEditorRelease": value]) == .development)
     }
 
     @Test func versionTextForEachVariant() {

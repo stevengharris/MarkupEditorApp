@@ -22,14 +22,14 @@ struct MarkupEditorApp: App {
 
 #if DEBUG
     /// Debug builds are source builds, which never show the update notice. This preference makes the
-    /// notice logic treat the build as an official release, without changing the version shown.
-    static let treatAsOfficialReleaseKey = "treatAsOfficialRelease"
+    /// notice logic treat the build as a release build, without changing the version shown.
+    static let treatAsReleaseKey = "treatAsRelease"
 #endif
 
     /// The variant the update notice decides by.
     static var noticeVariant: BuildVariant {
 #if DEBUG
-        if UserDefaults.standard.bool(forKey: treatAsOfficialReleaseKey) { return .release }
+        if UserDefaults.standard.bool(forKey: treatAsReleaseKey) { return .release }
 #endif
         return BuildVariant.current
     }

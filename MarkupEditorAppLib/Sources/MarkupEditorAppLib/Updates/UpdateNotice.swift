@@ -13,7 +13,7 @@ public enum UpdateNotice {
     ///   - storedBuild: The build recorded by the previous launch, if any.
     ///   - runningBuild: The build now running.
     ///   - welcomeFinished: Whether the Welcome was ever finished. A first install has not.
-    ///   - variant: Only an official release asks; a Beta or a build from source never does.
+    ///   - variant: Only a release build asks; a Beta or a build from source never does.
     public static func isDue(storedBuild: String?, runningBuild: String, welcomeFinished: Bool, variant: BuildVariant) -> Bool {
         guard variant == .release, welcomeFinished else { return false }
         // An installed 0.9.14 or earlier has never written the preference, so nothing is stored.
