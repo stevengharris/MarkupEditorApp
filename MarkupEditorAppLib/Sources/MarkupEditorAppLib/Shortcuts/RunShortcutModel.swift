@@ -25,8 +25,10 @@ public final class RunShortcutModel: Identifiable {
     public private(set) var state: State = .ready
 
     /// What the user should know before running, or nil when there is nothing to warn about: an untitled
-    /// document gives the Shortcut no file, and unsaved changes are not in the file it gets.
+    /// document with changes gives the Shortcut no file, and unsaved changes are not in the file it gets.
+    /// An untitled document without changes is an empty window, with nothing to save.
     public var warning: String? {
+        guard documentName != nil || hasUnsavedChanges else { return nil }
         if documentName == nil {
             return "Warning: This document has not been saved, so the Shortcut has no file. Cancel and save if needed."
         }

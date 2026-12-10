@@ -38,8 +38,9 @@ struct RunShortcutModelTests {
         }
         #expect(model("a.md", false).warning == nil)
         #expect(model("a.md", true).warning == "Warning: Unsaved changes. The Shortcut only has access to the saved file. Cancel and save if needed.")
-        #expect(model(nil, false).warning == "Warning: This document has not been saved, so the Shortcut has no file. Cancel and save if needed.")
-        #expect(model(nil, true).warning == model(nil, false).warning)
+        #expect(model(nil, true).warning == "Warning: This document has not been saved, so the Shortcut has no file. Cancel and save if needed.")
+        // An untitled document nobody has touched holds nothing to save.
+        #expect(model(nil, false).warning == nil)
     }
 
     @Test func theModelRemembersWhetherTheDocumentHadUnsavedChanges() {
