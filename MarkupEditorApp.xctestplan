@@ -1,0 +1,38 @@
+{
+  "configurations" : [
+    {
+      "id" : "7B4959FF-0A03-4099-9310-941D762AFF91",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "environmentVariableEntries" : [
+      {
+        "enabled" : false,
+        "key" : "OS_ACTIVITY_MODE",
+        "value" : "disable"
+      }
+    ],
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:MarkupEditorApp.xcodeproj",
+      "identifier" : "AA7B99962F9290DF0085425B",
+      "name" : "MarkupEditorApp"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:MarkupEditorApp.xcodeproj",
+        "identifier" : "AA7B99A32F9290E00085425B",
+        "name" : "MarkupEditorAppTests"
+      }
+    }
+  ],
+  "version" : 1
+}
