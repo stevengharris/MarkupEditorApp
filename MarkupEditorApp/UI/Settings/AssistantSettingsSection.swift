@@ -157,7 +157,7 @@ struct AssistantSettingsSection: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .popover(isPresented: $showingRegisterInfo, arrowEdge: .bottom) {
-                        Text("Registering tells an AI assistant how to start MarkupEditor's tool, so it can work with your open document. Claude Code: paste the copied command into a terminal. Other assistants that support MCP servers: add the copied JSON to their MCP configuration. Each program still asks for your approval the first time it connects.")
+                        Text("Registering tells an AI assistant how to start MarkupEditor's tool, so it can work with your open document. Claude Code: paste the copied command into a terminal; it makes MarkupEditor available via MCP in every folder you use Claude in. Other assistants that support MCP servers: add the copied JSON to their MCP configuration. Each program still asks for your approval the first time it connects.")
                             .padding()
                             .frame(width: 300)
                             .fixedSize(horizontal: false, vertical: true)

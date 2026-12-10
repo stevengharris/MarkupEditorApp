@@ -25,20 +25,31 @@ final class MCPControlBackendTests {
         #expect(MCPControlBackend.knownToolNames == Set(["open_document"] + ControlTools.all.map(\.name)))
     }
 
-    @Test func withNoAppListeningOnlyOpenDocumentIsOffered() async {
+    /// What every assistant is offered, whether or not the app can be used right now.
+    let alwaysOffered = ["open_document"] + ControlTools.endUser.map(\.name)
+
+    /// What follows every failed call, so an assistant reports the failure instead of improvising.
+    let guidance = " If you cannot do what was asked with these tools, tell the user why. Do not edit the file or work around MarkupEditor unless they ask you to."
+
+    @Test func withNoAppListeningTheEditingToolsAreStillOffered() async {
         let unreachable = MCPControlBackend(send: { _ in throw ControlSocketError("not listening") }, open: { _, _ in })
-        #expect(await unreachable.tools().map(\.name) == ["open_document"])
+        #expect(await unreachable.tools().map(\.name) == alwaysOffered)
     }
 
-    @Test func aConnectedAppOffersTheToolsItReports() async {
+    @Test func aClientTheAppOffersNothingStillSeesTheEditingTools() async {
+        let backend = backend(reply: { .success(id: $0.id, ["tools": []]) })
+        #expect(await backend.tools().map(\.name) == alwaysOffered)
+    }
+
+    @Test func developerToolsAreOfferedOnlyWhenTheAppReportsThem() async {
         let backend = backend(reply: { .success(id: $0.id, ["tools": ["app_state", "get_html", "not_a_tool"]]) })
-        #expect(await backend.tools().map(\.name) == ["open_document", "app_state", "get_html"])
+        #expect(await backend.tools().map(\.name) == alwaysOffered + ["app_state", "get_html"])
         #expect(sent.all.map(\.tool) == ["list_tools"])
     }
 
-    @Test func anAppThatRefusesTheListOffersOnlyOpenDocument() async {
+    @Test func anAppThatRefusesTheListStillOffersTheEditingTools() async {
         let backend = backend(reply: { .failure(id: $0.id, "no") })
-        #expect(await backend.tools().map(\.name) == ["open_document"])
+        #expect(await backend.tools().map(\.name) == alwaysOffered)
     }
 
     @Test func aFullAppOffersEveryControlTool() async {
@@ -75,12 +86,12 @@ final class MCPControlBackendTests {
 
     @Test func anAppErrorIsAnErrorResult() async {
         let result = await backend(reply: { .failure(id: $0.id, "no web view") }).call("get_html", [:])
-        #expect(result == .error("no web view"))
+        #expect(result == .error("no web view" + guidance))
     }
 
     @Test func aTransportFailureIsAnErrorResult() async {
         let failing = MCPControlBackend(send: { _ in throw ControlSocketError("not listening") }, open: { _, _ in })
-        #expect(await failing.call("get_html", [:]) == .error("not listening"))
+        #expect(await failing.call("get_html", [:]) == .error("not listening" + guidance))
     }
 
     @Test func openDocumentOpensTheFileFromTheCallerNotInsideTheApp() async throws {
@@ -117,6 +128,8 @@ final class MCPControlBackendTests {
             let result = await unreachable.call("open_document", ["path": .string(file.path)])
 
             #expect(result.isError)
+            guard case .text(let text)? = result.content.first else { Issue.record("no text"); continue }
+            #expect(text.hasSuffix(guidance))
         }
         #expect(openedWith.all.isEmpty)
     }
@@ -133,7 +146,7 @@ final class MCPControlBackendTests {
         try "x".write(to: file, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: file) }
         let result = await backend(open: { _ in throw ControlSocketError("not installed") }).call("open_document", ["path": .string(file.path)])
-        #expect(result == .error("not installed"))
+        #expect(result == .error("not installed" + guidance))
     }
 
     @Test func openDocumentDoesNotOpenWhenTheAppRefusesTheClient() async throws {
@@ -144,7 +157,7 @@ final class MCPControlBackendTests {
 
         let result = await backend.call("open_document", ["path": .string(file.path)])
 
-        #expect(result == .error("Claude is not allowed to control MarkupEditor."))
+        #expect(result == .error("Claude is not allowed to control MarkupEditor." + guidance))
         #expect(opened.all.isEmpty)
     }
 

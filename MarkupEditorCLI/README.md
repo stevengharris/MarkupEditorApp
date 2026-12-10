@@ -89,17 +89,29 @@ markup mcp --socket <path>
 
 ### Connecting to Claude Code
 
-Register the server with Claude Code:
-
-```bash
-claude mcp add markupeditor -- markup mcp
-```
-
-By default this applies to the current project. Add `--scope user` to make it available in every project, or `--scope project` to record it in the project's `.mcp.json` so it is shared with your team:
+The simplest way is **Copy Claude Code Command** in MarkupEditor's Settings under Assistants: paste the copied command into a terminal. From a terminal where `markup` is on the PATH, this does the same:
 
 ```bash
 claude mcp add --scope user markupeditor -- markup mcp
 ```
+
+`--scope user` records the server in your own Claude Code settings (`~/.claude.json`), so it applies in every folder:
+
+* You only set it up once. Whatever folder you start `claude` in, it can work with the document you are editing.
+* Every session starts `markup mcp` and is told about MarkupEditor's tools, including sessions doing unrelated work.
+* It grants no access by itself. Assistants must still be turned on in MarkupEditor, and you are asked before each program gets any access. Once you allow Claude, a session in any folder can use that access on the open document.
+* A project or local entry also named `markupeditor` takes precedence over this one in that folder.
+* It is not shared with anyone else.
+
+To remove it:
+
+```bash
+claude mcp remove markupeditor -s user
+```
+
+To register it for one folder only, leave out `--scope user`. Use `--scope project` to record it in the project's `.mcp.json` so it is shared with your team.
+
+If MarkupEditor is closed or Assistants is turned off, Claude still sees the tools, and calling one tells it what you need to turn on.
 
 Then start (or restart) `claude`, and run `/mcp` to check that `markupeditor` is connected. Open a document with `markup <filename.md>` and ask Claude to work with it. If `markup` is not on the PATH that Claude Code sees, use the full path to the binary in the command above.
 

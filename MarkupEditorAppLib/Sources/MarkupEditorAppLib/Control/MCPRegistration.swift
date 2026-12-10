@@ -12,9 +12,9 @@ public enum MCPRegistration {
 
     public static let serverName = "markupeditor"
 
-    /// A `claude mcp add` command for Claude Code, with the path quoted for a shell.
+    /// A `claude mcp add` command for Claude Code that registers for every project, with the path quoted for a shell.
     public static func claudeCodeCommand(toolPath: String) -> String {
-        "claude mcp add \(serverName) -- \(shellQuoted(toolPath)) mcp"
+        "claude mcp add --scope user \(serverName) -- \(shellQuoted(toolPath)) mcp"
     }
 
     /// An `mcpServers` entry for a JSON config such as Claude Desktop's.

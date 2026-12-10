@@ -11,8 +11,8 @@ struct MCPRegistrationTests {
 
     let path = "/Applications/MarkupEditor.app/Contents/Resources/bin/markup"
 
-    @Test func theClaudeCodeCommandQuotesTheAbsolutePath() {
-        #expect(MCPRegistration.claudeCodeCommand(toolPath: path) == "claude mcp add markupeditor -- '\(path)' mcp")
+    @Test func theClaudeCodeCommandRegistersForEveryProjectWithTheAbsolutePath() {
+        #expect(MCPRegistration.claudeCodeCommand(toolPath: path) == "claude mcp add --scope user markupeditor -- '\(path)' mcp")
     }
 
     @Test func aPathWithSpacesAndQuotesSurvivesAShell() {
@@ -20,7 +20,7 @@ struct MCPRegistrationTests {
         let command = MCPRegistration.claudeCodeCommand(toolPath: awkward)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "set -- \(command.replacingOccurrences(of: "claude mcp add markupeditor -- ", with: "")); printf '%s\\n' \"$1\" \"$2\""]
+        process.arguments = ["-c", "set -- \(command.replacingOccurrences(of: "claude mcp add --scope user markupeditor -- ", with: "")); printf '%s\\n' \"$1\" \"$2\""]
         let pipe = Pipe()
         process.standardOutput = pipe
         try? process.run()

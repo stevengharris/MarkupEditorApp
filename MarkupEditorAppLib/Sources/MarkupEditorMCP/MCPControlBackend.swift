@@ -53,20 +53,34 @@ public struct MCPControlBackend: Sendable {
         Set([openDocument] + ControlTools.all.map(\.name))
     }
 
-    /// `open_document` always, plus whichever other tools the connected app says it supports. With
-    /// no app listening, that is `open_document` alone, which then reports that the app did not answer.
+    /// Ends every failed reply. Without it an assistant that cannot use the app may edit the file itself.
+    private static let afterFailure = "If you cannot do what was asked with these tools, tell the user why. Do not edit the file or work around MarkupEditor unless they ask you to."
+
+    private static func failure(_ message: String) -> MCPToolResult {
+        .error("\(message) \(afterFailure)")
+    }
+
+    /// `open_document` and the end-user tools always, so that an assistant calls one and learns why
+    /// the app cannot be used. Developer tools are added only when the connected app reports them.
     public func tools() async -> [ControlTool] {
+        [Self.openTool] + offered(reported: await reportedTools())
+    }
+
+    private func offered(reported: Set<String>) -> [ControlTool] {
+        ControlTools.all.filter { $0.scope == .endUser || reported.contains($0.name) }
+    }
+
+    private func reportedTools() async -> Set<String> {
         do {
             let response = try await send(request(ControlTools.listTools))
             guard response.ok, case .array(let items)? = response.result?["tools"] else {
                 log("MarkupEditor did not offer its tools: \(response.error ?? "unexpected reply")")
-                return [Self.openTool]
+                return []
             }
-            let supported = Set(items.compactMap(\.stringValue))
-            return [Self.openTool] + ControlTools.all.filter { supported.contains($0.name) }
+            return Set(items.compactMap(\.stringValue))
         } catch {
             log("MarkupEditor is not reachable: \(error.localizedDescription)")
-            return [Self.openTool]
+            return []
         }
     }
 
@@ -75,27 +89,27 @@ public struct MCPControlBackend: Sendable {
         do {
             let response = try await send(request(name, arguments))
             guard response.ok, let result = response.result else {
-                return .error(response.error ?? "The app reported an error")
+                return Self.failure(response.error ?? "The app reported an error")
             }
             return Self.content(for: name, result)
         } catch {
-            return .error(error.localizedDescription)
+            return Self.failure(error.localizedDescription)
         }
     }
 
     private func openFile(_ arguments: JSONValue) async -> MCPToolResult {
-        guard let path = arguments["path"]?.stringValue else { return .error("open_document requires a string argument 'path'") }
-        guard FileManager.default.fileExists(atPath: path) else { return .error("No such file: \(path)") }
+        guard let path = arguments["path"]?.stringValue else { return Self.failure("open_document requires a string argument 'path'") }
+        guard FileManager.default.fileExists(atPath: path) else { return Self.failure("No such file: \(path)") }
         let appPath: String?
         switch await authorizeOpen() {
-        case .refused(let message): return .error(message)
+        case .refused(let message): return Self.failure(message)
         case .allowed(let bundlePath): appPath = bundlePath
         }
         do {
             try await open(URL(fileURLWithPath: path), appPath)
             return MCPToolResult([.text("Opened \(path)")])
         } catch {
-            return .error(error.localizedDescription)
+            return Self.failure(error.localizedDescription)
         }
     }
 
