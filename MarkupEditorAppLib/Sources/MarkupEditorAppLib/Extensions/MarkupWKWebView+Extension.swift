@@ -39,6 +39,13 @@ extension MarkupWKWebView {
         await runBlockFunction("MU.tightenHtml(\(Self.jsLiteral(html)))", name: "tightenHtml")
     }
 
+    /// Turn Check Spelling While Typing on or off to match `enabled`. WebKit exposes only a toggle and keeps the
+    /// state in this default, so the toggle is sent only when the state differs.
+    public func applyContinuousSpellChecking(_ enabled: Bool) {
+        guard UserDefaults.standard.bool(forKey: "WebContinuousSpellCheckingEnabled") != enabled else { return }
+        NSApp.sendAction(#selector(NSTextView.toggleContinuousSpellChecking(_:)), to: self, from: nil)
+    }
+
     /// Show GFM task list items in the active editor as checkboxes, or stop showing them. Safe to call more than once.
     public func enableTaskLists(_ enabled: Bool = true) {
         executeJavaScript("MU.enableTaskLists(\(enabled))") { _, error in

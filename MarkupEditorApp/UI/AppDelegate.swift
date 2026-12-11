@@ -480,6 +480,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let findItem = jsMenuItem(title: "Find", js: "MU.toggleSearch()", keymapAction: "search")
         findItem.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Find")
         editMenu.addItem(findItem)
+        editMenu.addItem(buildSpellingSubmenuItem())
         editMenu.addItem(buildSuggestionsSubmenuItem())
         editMenu.delegate = self
         editMenuItem.submenu = editMenu
@@ -783,6 +784,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         item.representedObject = js
         item.target = self
         apply(keymap?.binding(for: keymapAction), to: item)
+        return item
+    }
+
+    /// The standard spelling commands, sent down the responder chain to the web view.
+    func buildSpellingSubmenuItem() -> NSMenuItem {
+        let submenu = NSMenu(title: "Spelling and Grammar")
+        submenu.addItem(NSMenuItem(title: "Show Spelling and Grammar", action: #selector(NSText.showGuessPanel(_:)), keyEquivalent: ":"))
+        submenu.addItem(NSMenuItem(title: "Check Document Now", action: #selector(NSText.checkSpelling(_:)), keyEquivalent: ";"))
+        submenu.addItem(.separator())
+        submenu.addItem(NSMenuItem(title: "Check Spelling While Typing", action: #selector(NSTextView.toggleContinuousSpellChecking(_:)), keyEquivalent: ""))
+        submenu.addItem(NSMenuItem(title: "Check Grammar With Spelling", action: #selector(NSTextView.toggleGrammarChecking(_:)), keyEquivalent: ""))
+        let item = NSMenuItem(title: "Spelling and Grammar", action: nil, keyEquivalent: "")
+        item.submenu = submenu
         return item
     }
 
