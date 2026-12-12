@@ -52,6 +52,15 @@ markup export --format epub --output book.epub notes.md
 
 Without `--output`, the result is saved as a file beside the input, with a `.html` or `.pdf` extension (`notes.md` becomes `notes.html`). Use `--output <path>` to save it elsewhere, or `--output -` to write it to standard output instead. An existing output file is refused unless `--force` is given. The HTML is the document body, with front matter removed and list items written tight: an item with a single paragraph has no `<p>`, and the editor restores it when the HTML is opened. By default local images stay relative references (`--images link`), so the HTML must stay next to its images; `--images embed` inlines the images found in the input file's folder as data URIs, and a PDF always includes them. An image that is missing, is not an image, or lies outside the input file's folder is left as written, with a warning. Besides `html` and `pdf`, `--format` accepts the name or extension of an exporter plugin installed in the app, ignoring case: `docx` or `DocX`, `epub`, and any other installed exporter. A file made by an exporter has the document's local images embedded, as a PDF does, and `--images` has no effect on it. The default output file takes the exporter's extension. If no installed exporter matches, the command fails and lists the formats that are available. Install exporters from the Plugins tab in the app; the command uses the same plugins and the same settings as the app. The conversion runs in a windowless launch of the MarkupEditor app this CLI is part of, so the app does not have to be running. Use `--app <path>` to convert with a different copy of the app. Without it, the command refuses to run if the app's version differs from the CLI's.
 
+### Removing unreferenced images
+
+```bash
+markup orphans notes.md
+markup orphans --delete notes.md old.png
+```
+
+The first form lists the images in the folder of `notes.md` that no Markdown file in that folder references, one path per line, using the image sources the editor reports for each file. Subfolders are not searched, and a link to an image (`[text](image.png)`) does not count as a reference. `--delete` moves the images named after the file, or given on standard input one per line, to the Trash. A named file that is not in the list is left alone.
+
 ### Finding the open document
 
 Print the path of the saved file MarkupEditor has open:

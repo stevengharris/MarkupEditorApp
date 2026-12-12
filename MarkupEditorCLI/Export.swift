@@ -71,10 +71,8 @@ struct Export: AsyncParsableCommand {
         guard let input = FileManager.default.contents(atPath: filename) else {
             throw ValidationError("Cannot read \(filename)")
         }
-        guard let executable = try executableURL() else {
-            throw ValidationError("MarkupEditor is not installed")
-        }
-        let kind = try resolveKind(with: executable)
+        let converter = try HeadlessConverter(appPath: app)
+        let kind = try resolveKind(with: converter)
         let destination = output == "-" ? nil : (output.map { URL(fileURLWithPath: $0) }
             ?? URL(fileURLWithPath: filename).deletingPathExtension().appendingPathExtension(kind.fileExtension))
         if let destination {
@@ -86,9 +84,7 @@ struct Export: AsyncParsableCommand {
                 throw ValidationError("\(destination.path) already exists; use --force to overwrite it")
             }
         }
-        let converted = try convert(input, arguments: ["html"], with: executable)
-        struct Reply: Decodable { let html: String; let srcs: [String] }
-        let reply = try JSONDecoder().decode(Reply.self, from: converted)
+        let reply = try converter.html(fromMarkdown: input)
         let folder = URL(fileURLWithPath: filename).deletingLastPathComponent()
         var embed = images == .embed
         if case .builtIn(.pdf) = kind { embed = true }
@@ -104,8 +100,8 @@ struct Export: AsyncParsableCommand {
         let result: Data
         switch kind {
         case .builtIn(.html): result = Data(html.utf8)
-        case .builtIn(.pdf): result = try convert(Data(html.utf8), arguments: ["pdf"], with: executable)
-        case .plugin(let exporter): result = try convert(Data(html.utf8), arguments: ["plugin", exporter.name], with: executable)
+        case .builtIn(.pdf): result = try converter.convert(Data(html.utf8), arguments: ["pdf"])
+        case .plugin(let exporter): result = try converter.convert(Data(html.utf8), arguments: ["plugin", exporter.name])
         }
         if let destination {
             try result.write(to: destination)
@@ -116,70 +112,13 @@ struct Export: AsyncParsableCommand {
 
     /// The built-in format or installed exporter that `format` names. An exporter is looked up through the app, which
     /// is the only one that knows what is installed.
-    private func resolveKind(with executable: URL) throws -> Kind {
+    private func resolveKind(with converter: HeadlessConverter) throws -> Kind {
         if let builtIn = Format(rawValue: format.lowercased()) { return .builtIn(builtIn) }
-        let list = try convert(Data(), arguments: ["list"], with: executable)
+        let list = try converter.convert(Data(), arguments: ["list"])
         let installed = try JSONDecoder().decode([InstalledExporter].self, from: list)
         guard let exporter = InstalledExporter.find(format, in: installed) else {
             throw ValidationError(InstalledExporter.notInstalledMessage(format, installed: installed))
         }
         return .plugin(exporter)
-    }
-
-    private static let timeout: TimeInterval = 120
-
-    private func executableURL() throws -> URL? {
-        let appURL: URL?
-        if let app {
-            appURL = URL(fileURLWithPath: app)
-        } else {
-            appURL = MarkupEditorCLI.appURL()
-            if let appURL, let mismatch = MarkupEditorCLI.versionMismatch(of: appURL) {
-                throw ValidationError(mismatch)
-            }
-        }
-        return appURL.flatMap { Bundle(url: $0)?.executableURL }
-    }
-
-    /// Runs `executable` in headless export mode with `input` on its standard input and returns what it writes to
-    /// standard output. `arguments` follow the headless flag: a mode, and for a plugin the exporter's name.
-    private func convert(_ input: Data, arguments: [String], with executable: URL) throws -> Data {
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = ["--headless-export"] + arguments
-        let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
-        process.standardInput = stdin
-        process.standardOutput = stdout
-        process.standardError = stderr
-        signal(SIGPIPE, SIG_IGN)
-        try process.run()
-        // A conversion that never completes (the app failing to load its editor) is stopped.
-        nonisolated(unsafe) var timedOut = false
-        let watchdog = DispatchWorkItem { timedOut = true; process.terminate() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + Self.timeout, execute: watchdog)
-        defer { watchdog.cancel() }
-        // Output and errors are read concurrently so a full pipe cannot stall the child.
-        nonisolated(unsafe) var result = Data()
-        nonisolated(unsafe) var errors = Data()
-        let group = DispatchGroup()
-        for (pipe, isOutput) in [(stdout, true), (stderr, false)] {
-            group.enter()
-            DispatchQueue.global().async {
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                if isOutput { result = data } else { errors = data }
-                group.leave()
-            }
-        }
-        try stdin.fileHandleForWriting.write(contentsOf: input)
-        try stdin.fileHandleForWriting.close()
-        group.wait()
-        process.waitUntilExit()
-        let messages = String(decoding: errors, as: UTF8.self)
-        if !messages.isEmpty { FileHandle.standardError.write(Data(messages.utf8)) }
-        if timedOut { throw ValidationError("The conversion did not finish within \(Int(Self.timeout)) seconds") }
-        guard process.terminationStatus == 0 else {
-            throw ExitCode(process.terminationStatus)
-        }
-        return result
     }
 }

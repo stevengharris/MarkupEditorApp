@@ -20,9 +20,10 @@ import MarkupEditorMCP
             markup [--version] [<file>]
             markup export --format <html|pdf|exporter> [--images <link|embed>] [--output <path>] [--force] <file>
             markup current [--saved]
+            markup orphans [--delete] <file> [<image> ...]
             markup mcp [--socket <path>]
             """,
-        subcommands: [Open.self, Export.self, Current.self, MCP.self],
+        subcommands: [Open.self, Export.self, Current.self, Orphans.self, MCP.self],
         defaultSubcommand: Open.self
     )
 
