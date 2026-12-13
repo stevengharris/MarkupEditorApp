@@ -18,6 +18,7 @@ import { selectText } from "./select-text.js"
 import { installContextTargetReporting, editContextLink, removeContextLink, goToHeading } from "./context-target.js"
 import { installNativeImageDrag, installSmallImageDragPreview } from "./image-drag.js"
 import { pasteLiteralText } from "./paste-literal.js"
+import { installErrorDetail } from "./error-detail.js"
 import { replaceBlocks } from "./replace-blocks.js"
 import {
   proposeEdits, listSuggestions, nextSuggestion, previousSuggestion, acceptAllSuggestions, rejectAllSuggestions,
@@ -31,6 +32,7 @@ MU.registerDelegate(new MarkupEditorDelegate())
 installContextTargetReporting(document)
 installNativeImageDrag(document)
 installSmallImageDragPreview(document)
+installErrorDetail()
 
 MU.getMarkdown = getMarkdown
 MU.exportMarkdown = exportMarkdown
