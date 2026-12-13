@@ -184,7 +184,12 @@ public final class ControlServer: Sendable {
         var idle = timeval(tv_sec: idleSeconds, tv_usec: 0)
         setsockopt(connection, SOL_SOCKET, SO_RCVTIMEO, &idle, socklen_t(MemoryLayout<timeval>.size))
         if !verifier.verify(descriptor: connection) {
-            let refusal = ControlResponse.failure(id: -1, "Refused: only the markup command line tool shipped with MarkupEditor may connect")
+            // A server started before the app was rebuilt or updated fails verification too.
+            let refusal = ControlResponse.failure(id: -1, """
+                Refused: only the markup command line tool shipped with MarkupEditor may connect. If MarkupEditor was \
+                rebuilt or updated since you connected, ask the user to reconnect the markupeditor MCP server or restart \
+                the assistant. Do not start the server another way.
+                """)
             if let data = try? JSONEncoder().encode(refusal) { try? UnixSocket.writeLine(data, to: connection) }
             return
         }
