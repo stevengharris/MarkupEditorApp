@@ -91,6 +91,7 @@ public enum ContentCommand: Sendable, Equatable {
     case getSelection
     case select(SelectionTarget)
     case replaceBlocks(index: Int, count: Int, markdown: String, expected: [String], allowLoss: Bool)
+    case insertImage(path: String)
     case proposeEdits(EditBatch)
     case listSuggestions
     case undo
@@ -139,6 +140,10 @@ public enum ContentCommand: Sendable, Equatable {
                 markdown: try reader.string("markdown"),
                 expected: try reader.stringArray("expected"),
                 allowLoss: try reader.optionalBool("allowLoss") ?? false)
+        case ControlTools.insertImage:
+            let path = try reader.string("path")
+            guard path.hasPrefix("/") else { throw ControlError("insert_image: 'path' must be an absolute path") }
+            self = .insertImage(path: path)
         case ControlTools.proposeEdits:
             self = .proposeEdits(try reader.editBatch("edits", maximum: ContentCommand.maxEdits))
         case ControlTools.listSuggestions:

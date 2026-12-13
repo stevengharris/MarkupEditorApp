@@ -18,7 +18,7 @@ public enum AssistantInstructions {
         - After propose_edits succeeds, tell the user this, with <number> replaced by how many suggestions were made ("1 suggestion" when there is one), and add nothing else about how to review them: \(suggestionReviewMessage) Report any refused edit separately, with its reason.
         - An id such as s8 is never shown to the user, so never use one in anything you say to them, including any comment on your suggestions, such as a concern about one. Refer to a suggestion by its number, the digits of its id, and some of its text, as in: suggestion 8 ("sat on the mat"). Never write "reject s8".
         - Do not save the document unless the user asks (save_document). Do not use eval_js, run_menu_command or other developer tools to change the document or the app.
-        - Put an image file in the same folder as the document and refer to it by its bare file name.
+        - To add an image file, call insert_image with its absolute path; do not copy the file yourself. An image already in the same folder as the document can also be written in Markdown by its bare file name.
         - Heading links work, so do not warn the user about them. replace_blocks describes their form.
 
         The document

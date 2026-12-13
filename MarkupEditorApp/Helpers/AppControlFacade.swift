@@ -7,6 +7,10 @@ import AppKit
 import MarkupEditor
 import MarkupEditorAppLib
 internal import WebKit
+import OSLog
+internal import UniformTypeIdentifiers
+
+private let imageCacheLogger = Logger(subsystem: "com.stevengharris.MarkupEditorApp", category: "Control")
 
 /// Waits for an editor operation that reports completion through a handler, and gives up after a
 /// deadline, since the editor drops a paste that arrives while another is in progress without
@@ -135,17 +139,57 @@ struct AppControlFacade: ControlFacade {
             // The view and the document may have changed while this call waited its turn.
             let webView = try editorWebView(for: "replace_blocks")
             let document = control.document
+            // Copied before the edit: an image that fails to load when inserted stays broken.
+            let problem = document.flatMap { cacheImages(in: [markdown], for: $0, in: webView) }
             var result = try await bridged {
                 try await webView.replaceBlocks(index: index, count: count, markdown: markdown, expected: expected, allowLoss: allowLoss,
                                                 restrictImages: control.restrictImages, allowSpecialBlocks: !(document?.isHTMLish ?? false))
             }
             // Done here, before another call can read or save the document.
-            if result.ok, let document { applyFrontMatter(of: &result, to: document) }
+            if result.ok, let document {
+                applyFrontMatter(of: &result, to: document)
+                if let problem { result.warnings.append(problem) }
+            }
             return result
         }
         // A refusal that carries no data is an error; one that returns the current blocks is a reply.
         if !result.ok && result.blocks.isEmpty { throw ControlError(result.reason ?? "replace_blocks was refused") }
         return result
+    }
+
+    func insertImage(path: String) async throws -> String {
+        _ = try editorWebView(for: "insert_image")
+        return try await control.edits.run {
+            // The view and the document may have changed while this call waited its turn.
+            let webView = try editorWebView(for: "insert_image")
+            guard let document = control.document else { throw ControlError("insert_image: no document is open") }
+            let url = URL(fileURLWithPath: path)
+            guard let type = UTType(filenameExtension: url.pathExtension),
+                  MarkupEditor.supportedImageTypes.contains(where: { type.conforms(to: $0) }) else {
+                throw ControlError("insert_image: \(url.lastPathComponent) is not a supported image type")
+            }
+            guard let folder = FolderAccess.folder(
+                of: url, for: document, message: "Grant access to this folder so the assistant's image can be inserted.") else {
+                throw ControlError("insert_image: the user did not grant access to the image's folder")
+            }
+            let accessing = folder.startAccessingSecurityScopedResource()
+            defer { if accessing { folder.stopAccessingSecurityScopedResource() } }
+            guard FileManager.default.isReadableFile(atPath: path) else {
+                throw ControlError("insert_image: MarkupEditor was not given access to \(path)")
+            }
+            var cached: URL?
+            let finished = await PasteCompletion.wait(seconds: 10) { done in
+                webView.insertLocalImage(url: url) { copy in
+                    cached = copy
+                    done()
+                }
+            }
+            // The editor reports a failed copy by handing back a file that is not there.
+            guard finished, let cached, FileManager.default.fileExists(atPath: cached.path(percentEncoded: false)) else {
+                throw ControlError("insert_image: the editor could not insert \(url.lastPathComponent)")
+            }
+            return cached.relativePath
+        }
     }
 
     func proposeEdits(_ edits: [SuggestedEdit]) async throws -> ProposeResult {
@@ -160,6 +204,9 @@ struct AppControlFacade: ControlFacade {
         let result = try await control.edits.run {
             // The view may have changed while this call waited its turn.
             let webView = try editorWebView(for: "propose_edits")
+            if let document = control.document, let problem = cacheImages(in: normalized.map(\.replace), for: document, in: webView) {
+                imageCacheLogger.error("\(problem)")
+            }
             return try await bridged { try await webView.proposeEdits(normalized) }
         }
         // A refusal of one edit is part of the reply; a refusal of the whole call is an error.
@@ -173,6 +220,18 @@ struct AppControlFacade: ControlFacade {
         let list = try await bridged { try await webView.listSuggestions() }
         if !list.ok { throw ControlError(list.reason ?? "list_suggestions was refused") }
         return list
+    }
+
+    /// Makes the relative images that written Markdown refers to loadable by the editor, which reads them from
+    /// its own folder. Returns a problem for the assistant when they could not be copied.
+    private func cacheImages(in markdown: [String], for document: MarkupDocument, in webView: MarkupWKWebView) -> String? {
+        let srcs = markdown.flatMap(document.localImageSrcsInMarkdown)
+        do {
+            try LocalImageCache.cache(srcs, for: document, in: webView)
+            return nil
+        } catch {
+            return "An image could not be copied for display: \(error.localizedDescription). It will show after the document is reopened."
+        }
     }
 
     /// A removed metadata block must also leave the document's front matter, which saving otherwise keeps when

@@ -88,6 +88,9 @@ public struct ControlDispatcher {
             return try await facade.select(target).jsonValue()
         case .replaceBlocks(let index, let count, let markdown, let expected, let allowLoss):
             return try await facade.replaceBlocks(index: index, count: count, markdown: markdown, expected: expected, allowLoss: allowLoss).jsonValue()
+        case .insertImage(let path):
+            let src = try await facade.insertImage(path: path)
+            return ["inserted": true, "src": .string(src)]
         case .proposeEdits(let batch):
             // Malformed edits were refused alone while parsing; the editor judges the rest, and the two merge in call order.
             guard !batch.edits.isEmpty else { return try batch.refusalsOnly.jsonValue() }

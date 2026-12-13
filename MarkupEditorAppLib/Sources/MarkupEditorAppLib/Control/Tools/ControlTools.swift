@@ -21,6 +21,7 @@ public enum ControlTools {
     public static let getSelection = "get_selection"
     public static let select = "select"
     public static let replaceBlocks = "replace_blocks"
+    public static let insertImage = "insert_image"
     public static let proposeEdits = "propose_edits"
     public static let listSuggestions = "list_suggestions"
     public static let undo = "undo"
@@ -64,6 +65,10 @@ public enum ControlTools {
                 "expected": .stringArray("Hashes that must match the current blocks."),
                 "allowLoss": .boolean("Allow replacing a block whose Markdown cannot carry everything it holds. Default false."),
             ], required: ["index", "count", "markdown", "expected"])),
+        ControlTool(
+            name: insertImage, title: "Insert image", scope: .endUser, access: .readWrite, annotations: .additive,
+            description: "Insert an image file from anywhere on this Mac at the selection, the same as choosing it with Select in the Insert Image dialog. Give path, the file's absolute path, and do not copy the file yourself: MarkupEditor copies it, under a new name, and saving puts the copy beside the document. If MarkupEditor has no access to the file's folder, it asks the user to grant it, and the call waits for the answer. Use select first to choose where the image goes. The reply gives src, the image's source in the document. The change is one undo step and leaves the document unsaved for the user to review. Refused in the source view.",
+            inputSchema: ControlTool.schema(["path": ("string", "Absolute path of the image file.")], required: ["path"])),
         ControlTool(
             name: proposeEdits, title: "Propose edits", scope: .endUser, access: .readWrite, annotations: .additive,
             description: "Suggest edits for the user to review, the way track changes shows them. Nothing in the document changes: each suggestion is shown in place, and only the user accepts or rejects it. Give every suggestion a note that states the reason: it is what the user sees when they hover over the suggestion. After proposing, tell the user this, with <number> replaced by how many were made: \(AssistantInstructions.suggestionReviewMessage) Never show the user an id such as s8; refer to a suggestion by number and some of its text, as in suggestion 8 (\"sat on the mat\"). Each edit names block (an index from get_document), expected (that block's hash), find and replace. find is the visible text of one paragraph, heading, list item or table cell, without Markdown syntax (** _ ` ~~ [ ]( ) # and list markers), as get_document shows it. It must occur exactly once in the block, exact and case-sensitive, within one run of formatting: a find that crosses into or out of bold, italic, code or a link is refused, so split it. The replacement takes that run's formatting. replace is literal plain text, so Markdown typed in it is saved as escaped text and an edit that must add or remove formatting cannot be suggested. replace has no line breaks, has curly quotes straightened, and may be empty to suggest a deletion. The reply has one result per edit: {index, status, id} for a suggestion made or {index, status, reason} for a refusal; index is the 0-based position in this call, and the id is the key for list_suggestions. A refused edit does not stop the others. After proposing, wait for the user and do not poll. Suggestions are not saved: they are lost when the document is reloaded or the view is switched, and saving writes the original text of any still pending. Refused in the source view.",

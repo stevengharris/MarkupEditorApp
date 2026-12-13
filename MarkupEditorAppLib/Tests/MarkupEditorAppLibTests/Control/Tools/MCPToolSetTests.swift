@@ -10,7 +10,7 @@ import MarkupEditorAppLib
 struct MCPToolSetTests {
 
     private let endUserNames: Set<String> = [
-        "get_document", "get_selection", "select", "replace_blocks", "propose_edits",
+        "get_document", "get_selection", "select", "replace_blocks", "insert_image", "propose_edits",
         "list_suggestions", "undo", "redo", "save_document",
     ]
 

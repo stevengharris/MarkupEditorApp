@@ -86,6 +86,11 @@ public struct MCPControlBackend: Sendable {
 
     public func call(_ name: String, _ arguments: JSONValue) async -> MCPToolResult {
         if name == Self.openDocument { return await openFile(arguments) }
+        // Checked here, outside the sandbox, so the user is not asked for access to a file that is not there.
+        if name == ControlTools.insertImage, let path = arguments["path"]?.stringValue, path.hasPrefix("/"),
+           !FileManager.default.fileExists(atPath: path) {
+            return Self.failure("No such file: \(path)")
+        }
         do {
             let response = try await send(request(name, arguments))
             guard response.ok, let result = response.result else {

@@ -86,6 +86,17 @@ struct ContentCommandTests {
         #expect(refusal("select", .object(args)) != nil)
     }
 
+    // MARK: insert_image
+
+    @Test func insertImageTakesAnAbsolutePath() throws {
+        #expect(try parse("insert_image", ["path": "/Users/me/photo.png"]) == .insertImage(path: "/Users/me/photo.png"))
+    }
+
+    @Test(arguments: [[:], ["path": ""], ["path": "photo.png"], ["path": "~/photo.png"], ["path": 3]] as [JSONValue])
+    func insertImageRefusesAnythingElse(args: JSONValue) {
+        #expect(refusal("insert_image", args)?.contains("path") == true)
+    }
+
     // MARK: replace_blocks
 
     @Test func replaceBlocksReadsEverything() throws {

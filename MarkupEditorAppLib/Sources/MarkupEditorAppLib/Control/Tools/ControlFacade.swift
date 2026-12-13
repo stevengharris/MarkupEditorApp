@@ -13,6 +13,9 @@ public protocol ControlFacade {
     func selectionContent() async throws -> SelectionContent
     func select(_ target: SelectionTarget) async throws -> SelectionResult
     func replaceBlocks(index: Int, count: Int, markdown: String, expected: [String], allowLoss: Bool) async throws -> ReplaceResult
+    /// Inserts the image file at `path` at the selection, asking the user for access to it when needed,
+    /// and returns the source written into the document.
+    func insertImage(path: String) async throws -> String
     /// Suggests edits for the user to accept or reject; the document does not change. A refusal of one edit is in the result; a failure of the whole call (no editor, the editor's own `ok: false`) throws.
     func proposeEdits(_ edits: [SuggestedEdit]) async throws -> ProposeResult
     func listSuggestions() async throws -> SuggestionList

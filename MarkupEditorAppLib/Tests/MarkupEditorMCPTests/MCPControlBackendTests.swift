@@ -134,6 +134,12 @@ final class MCPControlBackendTests {
         #expect(openedWith.all.isEmpty)
     }
 
+    @Test func insertImageOfAMissingFileIsRefusedWithoutAskingTheApp() async {
+        let result = await backend().call("insert_image", ["path": "/no/such/photo.png"])
+        #expect(result == .error("No such file: /no/such/photo.png" + guidance))
+        #expect(sent.all.isEmpty)
+    }
+
     @Test func openDocumentRejectsAMissingFileAndAMissingPath() async {
         let backend = backend()
         #expect(await backend.call("open_document", ["path": "/nonexistent/x.md"]).isError)

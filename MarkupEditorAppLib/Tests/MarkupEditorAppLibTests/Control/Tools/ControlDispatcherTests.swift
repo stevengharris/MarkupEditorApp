@@ -34,6 +34,7 @@ final class FakeControlFacade: DeveloperControlFacade {
         try record("replaceBlocks:\(index):\(count):\(markdown):\(expected.joined(separator: ",")):\(allowLoss)")
         return replaceResult
     }
+    func insertImage(path: String) async throws -> String { try record("insertImage:\(path)"); return "ABC.png" }
     func proposeEdits(_ edits: [SuggestedEdit]) async throws -> ProposeResult {
         try record("proposeEdits:" + edits.map { "\($0.block)/\($0.expected)/\($0.find)/\($0.replace)/\($0.note ?? "-")" }.joined(separator: ","))
         return proposeResult
@@ -160,6 +161,7 @@ struct ControlDispatcherTests {
     /// Arguments that satisfy the tool's schema: a value of the right type for each required property.
     static func sampleArguments(for tool: ControlTool) -> JSONValue {
         if tool.name == "select" { return ["block": 0] }
+        if tool.name == "insert_image" { return ["path": "/tmp/x.png"] }
         if tool.name == "propose_edits" { return ["edits": [["block": 0, "expected": "x", "find": "x", "replace": "y"]]] }
         var args: [String: JSONValue] = [:]
         guard case .array(let required)? = tool.inputSchema["required"] else { return .object(args) }
@@ -192,7 +194,7 @@ struct ControlToolsCatalogTests {
     }
 
     @Test func theEndUserSetIsExactlyTheDocumentTools() {
-        #expect(ControlTools.endUser.map(\.name) == ["get_document", "get_selection", "select", "replace_blocks", "propose_edits", "list_suggestions", "undo", "redo", "save_document"])
+        #expect(ControlTools.endUser.map(\.name) == ["get_document", "get_selection", "select", "replace_blocks", "insert_image", "propose_edits", "list_suggestions", "undo", "redo", "save_document"])
         #expect(ControlTools.endUser.allSatisfy { $0.scope == .endUser })
         #expect(ControlTools.developer.allSatisfy { $0.scope == .developer })
         #expect(ControlTools.all.count == ControlTools.endUser.count + ControlTools.developer.count)
@@ -279,6 +281,18 @@ struct ControlDispatcherAccessTests {
         #expect(byBlock.result == ["found": true, "blockIndex": 2])
         _ = try await send("select", ["text": "cat", "occurrence": 2], access: .read)
         #expect(facade.calls == ["select:block(3)", "select:text(\"cat\", occurrence: 2)"])
+    }
+
+    @Test func insertImagePassesThePathAndReturnsTheSourceWritten() async throws {
+        let response = try await send("insert_image", ["path": "/Users/me/photo.png"], access: .readWrite)
+        #expect(response.result == ["inserted": true, "src": "ABC.png"])
+        #expect(facade.calls == ["insertImage:/Users/me/photo.png"])
+    }
+
+    @Test func insertImageNeedsEditingAccess() async throws {
+        let response = try await send("insert_image", ["path": "/Users/me/photo.png"], access: .read)
+        #expect(!response.ok)
+        #expect(facade.calls.isEmpty)
     }
 
     @Test func replaceBlocksReachesTheFacadeAndReturnsItsResult() async throws {
@@ -471,13 +485,13 @@ struct ControlDispatcherAccessTests {
     }
 
     @Test func listingOffersEverythingBeforeADecisionAndNothingWhenDenied() async throws {
-        #expect(try await listed(.undecided) == ["get_document", "get_selection", "select", "replace_blocks", "propose_edits", "list_suggestions", "undo", "redo", "save_document"])
+        #expect(try await listed(.undecided) == ["get_document", "get_selection", "select", "replace_blocks", "insert_image", "propose_edits", "list_suggestions", "undo", "redo", "save_document"])
         #expect(try await listed(.denied) == [])
     }
 
     @Test func listingOffersOnlyReadToolsToAReadOnlyClient() async throws {
         #expect(try await listed(.read) == ["get_document", "get_selection", "select", "list_suggestions"])
-        #expect(try await listed(.readWrite) == ["get_document", "get_selection", "select", "replace_blocks", "propose_edits", "list_suggestions", "undo", "redo", "save_document"])
+        #expect(try await listed(.readWrite) == ["get_document", "get_selection", "select", "replace_blocks", "insert_image", "propose_edits", "list_suggestions", "undo", "redo", "save_document"])
     }
 
     @Test func authorizeOpenAllowsAReadClientAndReportsTheAppBundle() async throws {
@@ -501,6 +515,7 @@ final class EndUserOnlyFacade: ControlFacade {
     func selectionContent() async throws -> SelectionContent { calls.append("selectionContent"); return SelectionContent(text: "") }
     func select(_ target: SelectionTarget) async throws -> SelectionResult { calls.append("select"); return SelectionResult(found: false) }
     func replaceBlocks(index: Int, count: Int, markdown: String, expected: [String], allowLoss: Bool) async throws -> ReplaceResult { calls.append("replaceBlocks"); return ReplaceResult(ok: true) }
+    func insertImage(path: String) async throws -> String { calls.append("insertImage"); return "x.png" }
     func proposeEdits(_ edits: [SuggestedEdit]) async throws -> ProposeResult { calls.append("proposeEdits"); return ProposeResult(ok: true) }
     func listSuggestions() async throws -> SuggestionList { calls.append("listSuggestions"); return SuggestionList(ok: true) }
     func undo() async throws { calls.append("undo") }
