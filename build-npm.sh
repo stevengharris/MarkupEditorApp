@@ -13,6 +13,7 @@ projects=(
     plugins/exporter-docx
     plugins/codeview-mermaid
     plugins/codeview-geojson
+    plugins/codeview-math
     plugins/exporter-epub
 )
 
