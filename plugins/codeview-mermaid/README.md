@@ -41,6 +41,8 @@ The plugin hands the text of the block to the [Mermaid library](https://www.npmj
 
 If you also have the DocX or EPUB exporter installed, diagrams are included in the exported file as images. A diagram that cannot be drawn is exported as plain text instead.
 
+To use a diagram elsewhere, right-click the block and choose **Copy Image**. It puts the drawing on the pasteboard as a PNG, so it pastes into any app that accepts images.
+
 ## Privacy
 
 Mermaid is bundled with the plugin and draws everything on your Mac. Drawing a diagram does not use the network, and the text of your document is not sent anywhere.

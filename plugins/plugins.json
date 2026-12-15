@@ -9,12 +9,21 @@
       "repo": "https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-geojson",
       "source": "https://raw.githubusercontent.com/stevengharris/MarkupEditorApp/main/plugins/codeview-geojson/dist/codeview-geojson.js"
     },
+    "Math": {
+      "name": "Math",
+      "filename": "codeview-math.js",
+      "description": "Render an equation from a math code block with MathJax.",
+      "author": "Steven G. Harris <steven.g.harris@gmail.com>",
+      "version": "1.0.0",
+      "repo": "https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-math",
+      "source": "https://raw.githubusercontent.com/stevengharris/MarkupEditorApp/main/plugins/codeview-math/dist/codeview-math.js"
+    },
     "Mermaid": {
       "name": "Mermaid",
       "filename": "codeview-mermaid.js",
       "description": "Render a diagram from a Mermaid code block.",
       "author": "Steven G. Harris <steven.g.harris@gmail.com>",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "repo": "https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-mermaid",
       "source": "https://raw.githubusercontent.com/stevengharris/MarkupEditorApp/main/plugins/codeview-mermaid/dist/codeview-mermaid.js"
     }
@@ -26,7 +35,7 @@
       "ext": "docx",
       "description": "Export to DOCX format.",
       "author": "Steven G. Harris <steven.g.harris@gmail.com>",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "repo": "https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/exporter-docx",
       "source": "https://raw.githubusercontent.com/stevengharris/MarkupEditorApp/main/plugins/exporter-docx/dist/exporter-docx.js"
     },
@@ -36,7 +45,7 @@
       "ext": "epub",
       "description": "Export to EPUB 3 format.",
       "author": "Steven G. Harris <steven.g.harris@gmail.com>",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "repo": "https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/exporter-epub",
       "source": "https://raw.githubusercontent.com/stevengharris/MarkupEditorApp/main/plugins/exporter-epub/dist/exporter-epub.js"
     }

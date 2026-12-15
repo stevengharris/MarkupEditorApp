@@ -6,7 +6,7 @@ A plugin is a JavaScript module that the MarkupEditor loads when it opens. Every
 
 * An **Exporter** can be invoked from the File->Export menu and let you transform the document into a form other than Markdown.
   * Note: The editor supports HTML and PDF export at installation. While these options show up in the File->Export menu for a more consistent user experience, they are not themselves packaged or loaded as exporter plugins.
-* A **CodeView** displays the contents of a code block based on the language in that code block.
+* A **CodeView** displays the contents of a code block based on the language in that code block. A codeview whose language renders as a picture can also register a diagram renderer, which lets the DocX and EPUB exporters include the picture in an exported document and adds a **Copy Image** item to the block's context menu. See `skills/writing-codeview-plugins`.
 
 If you want to write a plugin and contribute it, start with [Contributing a Plugin](#contributing-a-plugin).
 
@@ -28,13 +28,15 @@ registerExporter(pkg.markupeditor, { run })   // exporters register at module lo
 
 ## Reference Plugins
 
-The DocX and EPUB Exporters and the Mermaid diagram CodeView are provided as fully supported examples you can use to model your own plugins on.
+The DocX and EPUB Exporters and the Mermaid diagram and Math equation CodeViews are provided as fully supported examples you can use to model your own plugins on.
 
 > [DocX Exporter](https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/exporter-docx)
 
 > [EPUB Exporter](https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/exporter-epub)
 
 > [Mermaid Diagrams](https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-mermaid)
+
+> [Math Equations](https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-math)
 
 ## Contributing a Plugin
 

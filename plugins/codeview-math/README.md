@@ -26,6 +26,8 @@ Typesetting is done by [MathJax](https://www.mathjax.org) with its `ams`, `amscd
 
 If you also have the DocX or EPUB exporter installed, equations are included in the exported file as images.
 
+To use an equation elsewhere, right-click the block and choose **Copy Image**. It puts the equation on the pasteboard as a PNG, so it pastes into any app that accepts images.
+
 ## Privacy
 
 MathJax and its fonts are bundled with the plugin. Typesetting does not use the network, and the text of your document is not sent anywhere.

@@ -76,7 +76,7 @@ selectRenderedBlock() {
 - The host finds the method on `dom.codeView`, which the base `CodeView` sets.
 - Without the method, a right-click on the rendered element selects nothing. The full document menu shows, Cut and Copy are disabled, and Paste and the format commands act on the old selection.
 
-## Export: a language that renders as a picture
+## Export and Copy Image: a language that renders as a picture
 
 The DocX and EPUB exporters do not use your NodeView. They replace a code block with an image for every language that has a registered renderer; any other language exports as code. If your codeview draws something that belongs in an exported document, register a renderer in `install()`, keyed by the code block language:
 
@@ -89,6 +89,7 @@ registerDiagramRenderer('yourlanguage', (source, { plainLabels }) => renderForEx
 - The renderer returns, or resolves to, an SVG string whose root `viewBox` is in pixels, since `svgSize` takes the image size from it. The SVG must stand alone, with its styles inside it, and `{ plainLabels: true }` asks for `<text>` labels instead of `<foreignObject>`.
 - `plugin` and `noun` word the export warnings and the image alt text, such as "Your Plugin chart could not be rendered". Without them the language name is used.
 - No exporter change or rebuild is needed.
+- The same renderer serves **Copy Image** in the block's context menu, which rasterizes the SVG to a PNG for the pasteboard (it calls the renderer with `plainLabels: false`), so a registered language gets that item too.
 
 `plugins/codeview-math` (`renderMathForExport`) shows the sizing; `plugins/codeview-mermaid` shows `plainLabels`.
 
@@ -116,7 +117,7 @@ Also in `reference.md`: styling (WKWebView-only CSS, `white-space` inheritance i
 | Rendering arbitrary HTML content without sanitizing | DOMPurify (or equivalent) before any `innerHTML` assignment from untrusted content |
 | Re-sanitizing on every paint | Cache sanitized output alongside cached input, not just the input |
 | Testing only via simulated keyboard events | Dispatch transactions directly (`view.dispatch(state.tr.insert(...))`) for edits no current keyboard gesture can trigger |
-| Rendering a picture but leaving export alone | Call `registerDiagramRenderer` (see Export) |
+| Rendering a picture but leaving export and Copy Image alone | Call `registerDiagramRenderer` (see Export and Copy Image) |
 | Carrying `-moz-selection`/other cross-browser CSS into a plugin | This app ships via `WKWebView` only; skip vendor prefixes for other engines |
 | Reading `getPos` off a delegate instance in an upgrade wrapper | Capture `getPos` from the factory closure instead -- not guaranteed to be an instance property |
 

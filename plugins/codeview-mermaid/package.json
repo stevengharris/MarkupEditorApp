@@ -1,6 +1,6 @@
 {
   "name": "codeview-mermaid",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Render a diagram from a Mermaid code block.",
   "type": "module",
   "main": "dist/codeview-mermaid.js",
