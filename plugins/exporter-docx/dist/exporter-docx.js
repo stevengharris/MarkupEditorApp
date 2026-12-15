@@ -29088,12 +29088,6 @@ async function resolveImages(html, warnings, loadImage = loadImageAsDataUri) {
 // <pre><code class="language-X"> is how a code_block serializes in MU.getHTML()'s output.
 const CODE_BLOCK_PATTERN = /<pre><code class="language-([\w-]+)">([\s\S]*?)<\/code><\/pre>/g;
 
-// The plugin that renders each language, and what its output is called.
-const DIAGRAM_LANGUAGES = {
-    mermaid: { plugin: 'Mermaid', noun: 'diagram' },
-    math: { plugin: 'Math', noun: 'equation' },
-};
-
 const RASTER_SCALE = 2;
 
 function decodeEntities(text) {
@@ -29145,9 +29139,8 @@ async function rasterizeSvg(svg, width, height) {
 }
 
 // Replaces each diagram code block in `html` with a paragraph holding an <img> carrying the rendered diagram, so
-// the exporter's image handling takes over from there. A diagram language's renderer is
-// `MU.diagramRenderers[language](source, { plainLabels })`, returning the SVG as a string; the
-// plugin that renders the language registers it.
+// the exporter's image handling takes over from there. A language is a diagram language when a
+// renderer is registered for it (registerDiagramRenderer); other code blocks are left alone.
 //
 // format 'svg' embeds the SVG itself and asks for plain <text> labels, which readers support
 // more widely than the <foreignObject> labels. Format 'png' rasterizes it. `maxWidth` scales a
@@ -29155,22 +29148,16 @@ async function rasterizeSvg(svg, width, height) {
 // with a warning.
 async function embedDiagrams(html, warnings, { format, maxWidth, rasterize = rasterizeSvg }) {
     const renderers = MU.diagramRenderers ?? {};
-    const missing = new Set();
     let result = '';
     let lastIndex = 0;
     for (const match of html.matchAll(CODE_BLOCK_PATTERN)) {
         const [block, language, code] = match;
-        const kind = DIAGRAM_LANGUAGES[language];
-        if (!kind) continue
-        const label = `${kind.plugin} ${kind.noun}`;
+        const render = renderers[language];
+        if (!render) continue
+        const kind = MU.diagramKinds?.[language];
+        const label = kind ? `${kind.plugin} ${kind.noun}` : `${language} diagram`;
         result += html.slice(lastIndex, match.index);
         lastIndex = match.index + block.length;
-        const render = renderers[language];
-        if (!render) {
-            missing.add(kind);
-            result += block;
-            continue
-        }
         try {
             const svg = await render(decodeEntities(code), { plainLabels: format === 'svg' });
             let { width, height } = svgSize(svg);
@@ -29184,9 +29171,6 @@ async function embedDiagrams(html, warnings, { format, maxWidth, rasterize = ras
             warnings.push(`${label} could not be rendered (${error.message}) -- left as a code block`);
             result += block;
         }
-    }
-    for (const { plugin, noun } of missing) {
-        warnings.push(`${plugin} ${noun}s were left as code blocks because the ${plugin} plugin is not installed`);
     }
     return result + html.slice(lastIndex)
 }

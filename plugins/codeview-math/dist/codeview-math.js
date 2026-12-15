@@ -51249,6 +51249,13 @@ function registerCodeView(block, members = {}) {
     return register(block, 'codeview', members, 'registerCodeView')
 }
 
+// Registers `render(source, { plainLabels })` for code blocks of `language`; it returns, or resolves
+// to, the SVG as a string. `plugin` and `noun` word the export warnings and image alt text.
+function registerDiagramRenderer(language, render, { plugin, noun } = {}) {
+    MU.diagramRenderers = { ...MU.diagramRenderers, [language]: render };
+    if (plugin) MU.diagramKinds = { ...MU.diagramKinds, [language]: { plugin, noun } };
+}
+
 const HIDE_CARET_CLASS = 'math-hide-caret';
 
 class MathPlugin {
@@ -51512,8 +51519,7 @@ class MathPlugin {
     // wraps MU.pasteCode, registers with markupeditor-base's plugin registry,
     // and adds the keyboard/clipboard Plugin to the editor state.
     install() {
-        // Exporters look renderers up here by code block language.
-        MU.diagramRenderers = { ...MU.diagramRenderers, math: (source) => renderMathForExport(source) };
+        registerDiagramRenderer('math', (source) => renderMathForExport(source), { plugin: 'Math', noun: 'equation' });
 
         const view = MU.activeView();
         if (!view) return

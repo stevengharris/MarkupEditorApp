@@ -29,6 +29,7 @@ function fakeMetadataDoc(text) {
 
 beforeEach(() => {
     MU.diagramRenderers = undefined
+    MU.diagramKinds = undefined
     getHTML.mockClear()
     getHTML.mockReturnValue('<p>hello</p>')
     activeView.mockReset()
@@ -206,6 +207,7 @@ describe('DocXExporter.run(), Mermaid diagrams', () => {
         const render = vi.fn(async () => SVG)
         const rasterize = vi.fn(async () => PNG)
         MU.diagramRenderers = { mermaid: render }
+        MU.diagramKinds = { mermaid: { plugin: 'Mermaid', noun: 'diagram' } }
         getHTML.mockReturnValue(`<p>before</p>${BLOCK}`)
 
         const envelope = JSON.parse(await new DocXExporter({ rasterize }).run())
@@ -221,11 +223,11 @@ describe('DocXExporter.run(), Mermaid diagrams', () => {
         expect(documentXml).toContain(`<wp:extent cx="${624 * 9525}" cy="${312 * 9525}"/>`)
     })
 
-    it('leaves the code block and warns when the Mermaid plugin is not installed', async () => {
+    it('leaves the code block, without a warning, when no renderer is registered', async () => {
         getHTML.mockReturnValue(BLOCK)
         const envelope = JSON.parse(await docXExporter.run())
         expect(envelope.result).toBeTruthy()
-        expect(envelope.warnings).toEqual(['Mermaid diagrams were left as code blocks because the Mermaid plugin is not installed'])
+        expect(envelope.warnings).toEqual([])
         const zip = await JSZip.loadAsync(Buffer.from(envelope.result, 'base64'))
         expect(await zip.file('word/document.xml').async('string')).toContain('graph TD')
     })

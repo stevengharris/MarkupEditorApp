@@ -4,6 +4,7 @@ import { MathView, isMathLanguage } from "./mathview.js"
 import { renderMathForExport } from "./render.js"
 import pkg from "../package.json" with { type: "json" }
 import { registerCodeView } from "markupeditor-plugin-kit/register"
+import { registerDiagramRenderer } from "markupeditor-plugin-kit/diagrams"
 
 export { isMathLanguage }
 
@@ -270,8 +271,7 @@ export class MathPlugin {
     // wraps MU.pasteCode, registers with markupeditor-base's plugin registry,
     // and adds the keyboard/clipboard Plugin to the editor state.
     install() {
-        // Exporters look renderers up here by code block language.
-        MU.diagramRenderers = { ...MU.diagramRenderers, math: (source) => renderMathForExport(source) }
+        registerDiagramRenderer('math', (source) => renderMathForExport(source), { plugin: 'Math', noun: 'equation' })
 
         const view = MU.activeView()
         if (!view) return

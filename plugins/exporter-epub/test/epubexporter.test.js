@@ -32,6 +32,7 @@ function fakeMetadataDoc(text) {
 
 beforeEach(() => {
     MU.diagramRenderers = undefined
+    MU.diagramKinds = undefined
     getHTML.mockClear()
     getHTML.mockReturnValue('<h1>Test</h1><p>hello</p>')
     activeView.mockReset()
@@ -269,6 +270,7 @@ describe('EpubExporter.run(), Mermaid diagrams', () => {
     it('embeds the diagram as an SVG zip entry, rendered with plain text labels', async () => {
         const render = vi.fn(async () => SVG)
         MU.diagramRenderers = { mermaid: render }
+        MU.diagramKinds = { mermaid: { plugin: 'Mermaid', noun: 'diagram' } }
         getHTML.mockReturnValue(`<h1>T</h1>${BLOCK}`)
 
         const envelope = JSON.parse(await epubExporter.run())
@@ -282,10 +284,10 @@ describe('EpubExporter.run(), Mermaid diagrams', () => {
         expect(parts['OEBPS/content.xhtml']).not.toContain('graph TD')
     })
 
-    it('leaves the code block and warns when the Mermaid plugin is not installed', async () => {
+    it('leaves the code block, without a warning, when no renderer is registered', async () => {
         getHTML.mockReturnValue(BLOCK)
         const envelope = JSON.parse(await epubExporter.run())
-        expect(envelope.warnings).toEqual(['Mermaid diagrams were left as code blocks because the Mermaid plugin is not installed'])
+        expect(envelope.warnings).toEqual([])
         const parts = decodeEpubBuffer(Buffer.from(envelope.result, 'base64'))
         expect(parts['OEBPS/content.xhtml']).toContain('graph TD')
     })

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MU } from 'markupeditor-plugin-kit/testing/stub'
-import { embedDiagrams, svgSize } from '../src/diagrams.js'
+import { embedDiagrams, registerDiagramRenderer, svgSize } from '../src/diagrams.js'
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 200.5 100"><text>hi</text></svg>'
 const BLOCK = '<pre><code class="language-mermaid">graph TD\n  A--&gt;B</code></pre>'
@@ -8,7 +8,19 @@ const BLOCK = '<pre><code class="language-mermaid">graph TD\n  A--&gt;B</code></
 let render
 beforeEach(() => {
     render = vi.fn(async () => SVG)
-    MU.diagramRenderers = { mermaid: render }
+    MU.diagramRenderers = undefined
+    MU.diagramKinds = undefined
+    registerDiagramRenderer('mermaid', render, { plugin: 'Mermaid', noun: 'diagram' })
+})
+
+describe('registerDiagramRenderer', () => {
+    it('stores the renderer by language and keeps renderers already registered', () => {
+        const other = vi.fn()
+        registerDiagramRenderer('math', other, { plugin: 'Math', noun: 'equation' })
+        expect(MU.diagramRenderers.mermaid).toBe(render)
+        expect(MU.diagramRenderers.math).toBe(other)
+        expect(MU.diagramKinds.math).toEqual({ plugin: 'Math', noun: 'equation' })
+    })
 })
 
 describe('svgSize', () => {
@@ -72,12 +84,26 @@ describe('embedDiagrams', () => {
         expect(warnings).toHaveLength(1)
     })
 
-    it('keeps the blocks and warns once when no renderer is registered', async () => {
+    it('leaves blocks as code, without a warning, when no renderer is registered', async () => {
         MU.diagramRenderers = undefined
         const warnings = []
         const html = `${BLOCK}<p>x</p>${BLOCK}`
         expect(await embedDiagrams(html, warnings, { format: 'svg' })).toBe(html)
-        expect(warnings).toEqual(['Mermaid diagrams were left as code blocks because the Mermaid plugin is not installed'])
+        expect(warnings).toEqual([])
+    })
+
+    it('renders a language it has never heard of, naming it from the language when the renderer gave no kind', async () => {
+        const other = vi.fn(async () => SVG)
+        MU.diagramRenderers = { chess: other }
+        MU.diagramKinds = undefined
+        const html = await embedDiagrams('<pre><code class="language-chess">e4</code></pre>', [], { format: 'svg' })
+        expect(other).toHaveBeenCalledWith('e4', { plainLabels: true })
+        expect(html).toContain('alt="chess diagram"')
+    })
+
+    it('leaves a language with no renderer as code', async () => {
+        const html = '<pre><code class="language-python">print(1)</code></pre>'
+        expect(await embedDiagrams(html, [], { format: 'svg' })).toBe(html)
     })
 
     it('renders each diagram separately and recovers per block', async () => {
@@ -95,15 +121,9 @@ describe('embedDiagrams with math', () => {
 
     it('replaces a math code block with the rendered equation', async () => {
         const math = vi.fn(() => SVG)
-        MU.diagramRenderers = { math }
+        registerDiagramRenderer('math', math, { plugin: 'Math', noun: 'equation' })
         const html = await embedDiagrams(MATH, [], { format: 'svg' })
         expect(math).toHaveBeenCalledWith('a < b', { plainLabels: true })
         expect(html).toContain('alt="Math equation"')
-    })
-
-    it('names the Math plugin when its renderer is missing', async () => {
-        const warnings = []
-        expect(await embedDiagrams(MATH, warnings, { format: 'svg' })).toBe(MATH)
-        expect(warnings).toEqual(['Math equations were left as code blocks because the Math plugin is not installed'])
     })
 })

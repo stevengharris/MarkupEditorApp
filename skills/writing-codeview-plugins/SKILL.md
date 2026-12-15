@@ -78,16 +78,17 @@ selectRenderedBlock() {
 
 ## Export: a language that renders as a picture
 
-The DocX and EPUB exporters do not use your NodeView. They replace a code block with an image only for the languages in `DIAGRAM_LANGUAGES` in `plugin-kit/src/diagrams.js`; any other language exports as code. If your codeview draws something that belongs in an exported document:
-
-1. Register a renderer in `install()`, keyed by the code block language. It returns, or resolves to, an SVG string whose root `viewBox` is in pixels, since `svgSize` takes the image size from it. The SVG must stand alone, with its styles inside it, and `{ plainLabels: true }` asks for `<text>` labels instead of `<foreignObject>`.
+The DocX and EPUB exporters do not use your NodeView. They replace a code block with an image for every language that has a registered renderer; any other language exports as code. If your codeview draws something that belongs in an exported document, register a renderer in `install()`, keyed by the code block language:
 
 ```js
-MU.diagramRenderers = { ...MU.diagramRenderers, yourlanguage: (source, { plainLabels }) => renderForExport(source, plainLabels) }
+import { registerDiagramRenderer } from "markupeditor-plugin-kit/diagrams"
+
+registerDiagramRenderer('yourlanguage', (source, { plainLabels }) => renderForExport(source, plainLabels), { plugin: 'Your Plugin', noun: 'chart' })
 ```
 
-2. Add the language to `DIAGRAM_LANGUAGES`, with a case in `plugin-kit/test/diagrams.test.js`.
-3. Rebuild `exporter-docx` and `exporter-epub` and commit their `dist/` files: each carries a copy of `plugin-kit`. Installed users get the change only when an exporter's `version` is raised.
+- The renderer returns, or resolves to, an SVG string whose root `viewBox` is in pixels, since `svgSize` takes the image size from it. The SVG must stand alone, with its styles inside it, and `{ plainLabels: true }` asks for `<text>` labels instead of `<foreignObject>`.
+- `plugin` and `noun` word the export warnings and the image alt text, such as "Your Plugin chart could not be rendered". Without them the language name is used.
+- No exporter change or rebuild is needed.
 
 `plugins/codeview-math` (`renderMathForExport`) shows the sizing; `plugins/codeview-mermaid` shows `plainLabels`.
 
@@ -115,7 +116,7 @@ Also in `reference.md`: styling (WKWebView-only CSS, `white-space` inheritance i
 | Rendering arbitrary HTML content without sanitizing | DOMPurify (or equivalent) before any `innerHTML` assignment from untrusted content |
 | Re-sanitizing on every paint | Cache sanitized output alongside cached input, not just the input |
 | Testing only via simulated keyboard events | Dispatch transactions directly (`view.dispatch(state.tr.insert(...))`) for edits no current keyboard gesture can trigger |
-| Rendering a picture but leaving export alone | Register `MU.diagramRenderers` and add the language to `DIAGRAM_LANGUAGES` (see Export) |
+| Rendering a picture but leaving export alone | Call `registerDiagramRenderer` (see Export) |
 | Carrying `-moz-selection`/other cross-browser CSS into a plugin | This app ships via `WKWebView` only; skip vendor prefixes for other engines |
 | Reading `getPos` off a delegate instance in an upgrade wrapper | Capture `getPos` from the factory closure instead -- not guaranteed to be an instance property |
 
