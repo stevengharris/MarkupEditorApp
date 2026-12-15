@@ -22,7 +22,7 @@ function mount(...blocks) {
   return view
 }
 
-const nothing = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false, codeBlock: false }
+const nothing = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false, codeBlock: false, diagram: null }
 
 afterEach(() => {
   view?.destroy()
@@ -317,6 +317,25 @@ describe('a click on a codeview', () => {
     mount(paragraph(schema.nodes.image.create({ src: 'picture.png' }, null, [link])))
     const target = contextTarget(view, view.dom.querySelector('img[src="picture.png"]'))
     expect(target).toEqual({ ...nothing, link: 'https://example.com/page', image: true, selection: true })
+  })
+})
+
+describe('a click in a diagram code block', () => {
+  afterEach(() => { MU.diagramRenderers = undefined })
+
+  const mathBlock = () => schema.nodes.code_block.create({ language: 'math' }, [schema.text('x^2')])
+
+  test('reports the language when a renderer is registered for it', () => {
+    MU.diagramRenderers = { math: () => '<svg/>' }
+    mount(mathBlock())
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2, 2)))
+    expect(contextTarget(view, view.dom.querySelector('code') ?? view.dom.firstElementChild)).toEqual({ ...nothing, codeBlock: true, diagram: 'math' })
+  })
+
+  test('reports no diagram without a renderer', () => {
+    mount(mathBlock())
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2, 2)))
+    expect(contextTarget(view, view.dom.querySelector('code') ?? view.dom.firstElementChild).diagram).toBeNull()
   })
 })
 

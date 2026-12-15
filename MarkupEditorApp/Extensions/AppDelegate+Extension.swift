@@ -4,9 +4,12 @@
 //
 
 import AppKit
+import OSLog
 import MarkupEditor
 import MarkupEditorAppLib
 internal import WebKit
+
+private let diagramLogger = Logger(subsystem: "com.stevengharris.MarkupEditorApp", category: "Control")
 
 /// The editor's context menu, built from the same items as the menu bar.
 extension AppDelegate {
@@ -106,7 +109,9 @@ extension AppDelegate {
     func contextMenuSections(for target: ContextTarget?, toolbar: ToolbarConfig, webView: MarkupWKWebView) -> [[NSMenuItem]] {
         // A block selected through what a codeview shows in place of its source can only be cut or copied.
         if let target, target.area == .rendered {
-            return [Array(clipboardItems(for: target, webView: webView).prefix(2)), documentItems()]
+            var sections = [Array(clipboardItems(for: target, webView: webView).prefix(2))]
+            if target.diagram != nil { sections.append(diagramItems()) }
+            return sections + [documentItems()]
         }
         var sections: [[NSMenuItem]] = []
         if let target { sections += targetSections(for: target, toolbar: toolbar) }
@@ -123,6 +128,7 @@ extension AppDelegate {
     private func targetSections(for target: ContextTarget, toolbar: ToolbarConfig) -> [[NSMenuItem]] {
         var sections: [[NSMenuItem]] = []
         if let link = target.link { sections.append(linkItems(for: link)) }
+        if target.diagram != nil { sections.append(diagramItems()) }
         if target.image { sections.append([jsMenuItem(title: "Edit Image…", js: "MU.openImageDialog()", modifierMask: [])]) }
         if target.table, let table = buildTableSubmenuItem(from: toolbar).submenu {
             // Creating a table inside a table is not offered.
@@ -139,6 +145,25 @@ extension AppDelegate {
             ])
         }
         return sections
+    }
+
+    private func diagramItems() -> [NSMenuItem] {
+        [contextItem("Copy Image", #selector(copyDiagram(_:)), nil)]
+    }
+
+    /// Put the selected code block, rendered by its codeview, on the pasteboard as a PNG.
+    @objc private func copyDiagram(_ sender: NSMenuItem) {
+        guard let webView = MarkupEditor.selectedWebView else { return }
+        Task {
+            do {
+                let data = try await webView.copyableDiagram()
+                pasteboard.clearContents()
+                pasteboard.setData(data, forType: .png)
+            } catch {
+                NSSound.beep()
+                diagramLogger.error("Could not copy the block as an image: \(error.localizedDescription)")
+            }
+        }
     }
 
     private func linkItems(for link: String) -> [NSMenuItem] {

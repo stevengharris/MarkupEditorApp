@@ -21,6 +21,7 @@ public enum MarkupConversionError: Error, Equatable, Sendable {
     case pluginProducedEmptyResult(name: String, reason: String)
     case pluginReturnedInvalidResult(String)
     case pluginReturnedUndecodableResult(name: String, raw: String)
+    case unableToRenderDiagram(String)
 }
 
 extension MarkupConversionError: LocalizedError {
@@ -28,6 +29,8 @@ extension MarkupConversionError: LocalizedError {
         switch self {
         case .unableToExportPDF:
             return "Could not export the document as PDF."
+        case .unableToRenderDiagram(let reason):
+            return reason.isEmpty ? "Could not render the block as an image." : "Could not render the block as an image: \(reason)"
         case .unexpectedImport:
             return "Unexpected response on import."
         case .unableToImport(let reason):

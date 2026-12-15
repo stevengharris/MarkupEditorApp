@@ -1,5 +1,6 @@
 import { MU, NodeSelection, TextSelection } from 'markupeditor'
 import { getSuggestions } from './suggestions.js'
+import { diagramLanguage } from './copy-diagram.js'
 
 /** The position of the node of type `name` whose DOM holds `element`, or null. */
 function nodePosition(view, element, name) {
@@ -61,7 +62,7 @@ function drawnTarget(view, element, target, system) {
   if (!codeView.selectRenderedBlock()) return { ...target, area: 'controls' }
   // A selected node is left to the editor to show; a caret in the browser would replace it.
   if (view.state.selection.empty) collapseToCaret(view, system)
-  return { ...target, area: 'rendered', selection: true }
+  return { ...target, area: 'rendered', selection: true, diagram: diagramLanguage(view) }
 }
 
 /** The extent of the link that `anchor` shows, or null. */
@@ -205,10 +206,10 @@ function placeCaret(view, click) {
  * @param {{left: number, top: number, before: {from: number, to: number}|null, system: Selection}} [click] - where
  *   the click was, the editor's selection before it, and the browser's selection after it
  * @returns {{area: string, link: string|null, image: boolean, table: boolean, suggestion: boolean,
- *   selection: boolean, codeBlock: boolean}}
+ *   selection: boolean, codeBlock: boolean, diagram: string|null}}
  */
 export function contextTarget(view, element, click) {
-  const target = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false, codeBlock: false }
+  const target = { area: 'document', link: null, image: false, table: false, suggestion: false, selection: false, codeBlock: false, diagram: null }
   clickedLink = null
   if (!view || !element) return target
   if (!view.dom.contains(element)) {
@@ -244,6 +245,7 @@ export function contextTarget(view, element, click) {
   // Its text is checked because inside a shadow root it can claim to be collapsed when it is not.
   target.selection = !view.state.selection.empty || (click?.system?.toString() ?? '') !== ''
   target.codeBlock = view.state.selection.$from.parent.type.name === 'code_block'
+  target.diagram = diagramLanguage(view)
   return target
 }
 

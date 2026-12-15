@@ -160,6 +160,30 @@ extension MarkupWKWebView {
         }
     }
 
+    /// The selected code block rendered as PNG data by its codeview plugin.
+    ///
+    /// Uses `callAsyncJavaScript`, since the plugin's renderer can be asynchronous.
+    /// - Throws: `MarkupConversionError.unableToRenderDiagram` with the editor's reason when the block cannot be rendered.
+    public func copyableDiagram() async throws -> Data {
+        do {
+            let result = try await callAsyncJavaScript(
+                """
+                const MU = document.getElementById('markupeditor')?.MU
+                if (!MU?.copyableDiagram) throw new Error('the editor cannot render diagrams')
+                return await MU.copyableDiagram()
+                """,
+                arguments: [:],
+                contentWorld: .page
+            )
+            guard let data = DiagramImage.pngData(script: result) else { throw MarkupConversionError.unableToRenderDiagram("no image was returned") }
+            return data
+        } catch let error as MarkupConversionError {
+            throw error
+        } catch {
+            throw MarkupConversionError.unableToRenderDiagram((error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription)
+        }
+    }
+
     /// Export the document as PDF data, paginated by a print operation without panels. A focused editor
     /// shows selection/focus chrome (caret, node-selected outlines, resize handles, the code-block
     /// language tab, other codeview tabs), and the toolbar and search bar are in the page; the

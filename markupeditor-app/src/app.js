@@ -16,6 +16,7 @@ import { getSelectionBlockIndex, selectBlockIndex, blockIndexAtOffset, offsetFor
 import { getBlocks } from "./doc-blocks.js"
 import { selectText } from "./select-text.js"
 import { installContextTargetReporting, editContextLink, removeContextLink, goToHeading } from "./context-target.js"
+import { copyableDiagram } from "./copy-diagram.js"
 import { installNativeImageDrag, installSmallImageDragPreview } from "./image-drag.js"
 import { pasteLiteralText } from "./paste-literal.js"
 import { installErrorDetail } from "./error-detail.js"
@@ -62,6 +63,7 @@ MU.pasteLiteralText = pasteLiteralText
 MU.editContextLink = editContextLink
 MU.removeContextLink = removeContextLink
 MU.goToHeading = goToHeading
+MU.copyableDiagram = copyableDiagram
 MU.proposeEdits = proposeEdits
 MU.listSuggestions = listSuggestions
 MU.nextSuggestion = nextSuggestion
