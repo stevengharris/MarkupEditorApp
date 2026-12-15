@@ -5,7 +5,11 @@ import { stripPngMetadata } from './images.js'
 // <pre><code class="language-X"> is how a code_block serializes in MU.getHTML()'s output.
 const CODE_BLOCK_PATTERN = /<pre><code class="language-([\w-]+)">([\s\S]*?)<\/code><\/pre>/g
 
-const DIAGRAM_LANGUAGES = { mermaid: 'Mermaid' }
+// The plugin that renders each language, and what its output is called.
+const DIAGRAM_LANGUAGES = {
+    mermaid: { plugin: 'Mermaid', noun: 'diagram' },
+    math: { plugin: 'Math', noun: 'equation' },
+}
 
 const RASTER_SCALE = 2
 
@@ -73,13 +77,14 @@ export async function embedDiagrams(html, warnings, { format, maxWidth, rasteriz
     let lastIndex = 0
     for (const match of html.matchAll(CODE_BLOCK_PATTERN)) {
         const [block, language, code] = match
-        const label = DIAGRAM_LANGUAGES[language]
-        if (!label) continue
+        const kind = DIAGRAM_LANGUAGES[language]
+        if (!kind) continue
+        const label = `${kind.plugin} ${kind.noun}`
         result += html.slice(lastIndex, match.index)
         lastIndex = match.index + block.length
         const render = renderers[language]
         if (!render) {
-            missing.add(label)
+            missing.add(kind)
             result += block
             continue
         }
@@ -91,14 +96,14 @@ export async function embedDiagrams(html, warnings, { format, maxWidth, rasteriz
                 height = round(height * maxWidth / width)
                 width = maxWidth
             }
-            result += `<p><img src="${src}" alt="${label} diagram" width="${width}" height="${height}"></p>`
+            result += `<p><img src="${src}" alt="${label}" width="${width}" height="${height}"></p>`
         } catch (error) {
-            warnings.push(`${label} diagram could not be rendered (${error.message}) -- left as a code block`)
+            warnings.push(`${label} could not be rendered (${error.message}) -- left as a code block`)
             result += block
         }
     }
-    for (const label of missing) {
-        warnings.push(`${label} diagrams were left as code blocks because the ${label} plugin is not installed`)
+    for (const { plugin, noun } of missing) {
+        warnings.push(`${plugin} ${noun}s were left as code blocks because the ${plugin} plugin is not installed`)
     }
     return result + html.slice(lastIndex)
 }

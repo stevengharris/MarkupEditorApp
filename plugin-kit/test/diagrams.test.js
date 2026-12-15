@@ -89,3 +89,21 @@ describe('embedDiagrams', () => {
         expect(warnings).toHaveLength(1)
     })
 })
+
+describe('embedDiagrams with math', () => {
+    const MATH = '<pre><code class="language-math">a &lt; b</code></pre>'
+
+    it('replaces a math code block with the rendered equation', async () => {
+        const math = vi.fn(() => SVG)
+        MU.diagramRenderers = { math }
+        const html = await embedDiagrams(MATH, [], { format: 'svg' })
+        expect(math).toHaveBeenCalledWith('a < b', { plainLabels: true })
+        expect(html).toContain('alt="Math equation"')
+    })
+
+    it('names the Math plugin when its renderer is missing', async () => {
+        const warnings = []
+        expect(await embedDiagrams(MATH, warnings, { format: 'svg' })).toBe(MATH)
+        expect(warnings).toEqual(['Math equations were left as code blocks because the Math plugin is not installed'])
+    })
+})
