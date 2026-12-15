@@ -14,7 +14,7 @@ The exported file reflects the document as it is in the editor, including any ch
 
 ## What Is Included
 
-Headings, paragraphs, bold, italic, underline, strikethrough, subscript, superscript, inline code, links, bulleted and numbered lists (including nested ones), tables, block quotes, code blocks, images, and horizontal rules all convert. If you have the [Mermaid plugin](https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-mermaid) installed, Mermaid diagrams are included as images. The exported pages are US Letter with one-inch margins.
+Headings, paragraphs, bold, italic, underline, strikethrough, subscript, superscript, inline code, links, bulleted and numbered lists (including nested ones), tables, block quotes, code blocks, images, and horizontal rules all convert. If you have the [Mermaid plugin](https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-mermaid) installed, Mermaid diagrams are included as images, as are equations with the [Math plugin](https://github.com/stevengharris/MarkupEditorApp/tree/main/plugins/codeview-math). The exported pages are US Letter with one-inch margins.
 
 ## Document Fidelity
 
