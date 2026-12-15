@@ -57,6 +57,15 @@ describe('scaffoldPlugin', () => {
     expect(manifest.codeview.Graphviz.ext).toBeUndefined()
   })
 
+  it.each([
+    ['codeview', "pluginVitestConfig({ environment: 'jsdom', dist: true })"],
+    ['exporter', 'pluginVitestConfig({ dist: true })'],
+  ])('configures the tests of a %s', async (type, config) => {
+    const pluginsDir = await tempPlugins()
+    const { dirName } = await scaffoldPlugin({ pluginsDir, type, name: 'Graphviz' })
+    expect(await readFile(path.join(pluginsDir, dirName, 'vitest.config.js'), 'utf8')).toContain(config)
+  })
+
   it('refuses an existing directory, writing nothing more', async () => {
     const pluginsDir = await tempPlugins()
     await scaffoldPlugin({ pluginsDir, type: 'codeview', name: 'Graphviz' })

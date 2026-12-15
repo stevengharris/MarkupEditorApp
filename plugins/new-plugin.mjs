@@ -171,7 +171,8 @@ export async function scaffoldPlugin({ pluginsDir, type, name, ext, description,
   const files = {
     'package.json': `${JSON.stringify(pkg, null, 2)}\n`,
     'rollup.config.mjs': `import { pluginConfig } from 'markupeditor-plugin-kit/rollup'\n\nexport default pluginConfig(import.meta.dirname, { input: 'src/${slug}.js' })\n`,
-    'vitest.config.js': `import { pluginVitestConfig } from 'markupeditor-plugin-kit/testing'\n\nexport default pluginVitestConfig({ dist: true })\n`,
+    // A codeview's tests construct an EditorView, which needs a DOM.
+    'vitest.config.js': `import { pluginVitestConfig } from 'markupeditor-plugin-kit/testing'\n\nexport default pluginVitestConfig({ ${type === 'codeview' ? "environment: 'jsdom', " : ''}dist: true })\n`,
     [`src/${slug}.js`]: type === 'exporter' ? exporterSource(context) : codeviewSource(context),
     'test/registration-contract.test.js': CONTRACT_TEST,
     'README.md': `# ${name}\n\nSay what this plugin does and how to use it.\n`,

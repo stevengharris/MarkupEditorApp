@@ -60,7 +60,7 @@ A plugin directory holds four small files of configuration next to its `src/` an
     "markupeditor": "^0.9.32",
     "markupeditor-plugin-kit": "*",
     "rollup": "^4.31.0",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.0"
   },
   "scripts": { "build": "rollup -c", "test": "vitest run" }
 }
@@ -83,7 +83,8 @@ export default pluginConfig(import.meta.dirname, { input: 'src/yourplugin.js' })
 ```js
 import { pluginVitestConfig } from 'markupeditor-plugin-kit/testing'
 
-export default pluginVitestConfig({ dist: true })
+export default pluginVitestConfig({ dist: true })                        // exporter
+// export default pluginVitestConfig({ environment: 'jsdom', dist: true })  // codeview
 ```
 
 **Source** -- register from the identity in `package.json`, never a hand-typed string:
@@ -109,6 +110,10 @@ registrationContract(path.resolve(import.meta.dirname, '..'))
 ```
 
 Then read the type-specific skill for the source itself, and add your own tests (see Testing).
+
+## The Build List
+
+`build-npm.sh` in the repo root builds only the projects in its `projects` array. The new-plugin command does not edit it: add `plugins/<name>` there.
 
 ## package.json Metadata
 
