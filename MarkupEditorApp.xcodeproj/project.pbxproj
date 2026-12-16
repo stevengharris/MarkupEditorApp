@@ -64,7 +64,7 @@
 		AA265E9C309FE43100AEFE4B /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		AA26E911308FC18600AEFE4B /* CONTRIBUTING.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CONTRIBUTING.md; sourceTree = "<group>"; };
 		AA3F963C302A516B00FB96C9 /* markup */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = markup; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA568A6330CB48D400F52A11 /* MarkupEditorApp.xctestplan */ = {isa = PBXFileReference; path = MarkupEditorApp.xctestplan; sourceTree = "<group>"; };
+		AA568A6330CB48D400F52A11 /* MarkupEditorApp.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = MarkupEditorApp.xctestplan; sourceTree = "<group>"; };
 		AA7B99972F9290DF0085425B /* MarkupEditor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MarkupEditor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA7B99A42F9290E00085425B /* MarkupEditorAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MarkupEditorAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AAA4188D3030C877007C44C3 /* package.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = package.json; sourceTree = "<group>"; };
