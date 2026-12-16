@@ -36,10 +36,10 @@ describe('installErrorDetail', () => {
     const report = vi.spyOn(MU, 'reportError').mockImplementation(() => {})
     const error = new TypeError("null is not an object (evaluating 'range.$from')")
     listener({ message: error.message, error, filename: 'markup-editor.js', lineno: 10, colno: 5 })
-    const [code, message, info] = report.mock.calls[0]
+    const [code, message] = report.mock.calls[0]
     expect(code).toBe('InternalDetail')
-    expect(message).toBe(error.message)
-    const detail = JSON.parse(info)
+    expect(message.startsWith(`${error.message} {`)).toBe(true)
+    const detail = JSON.parse(message.slice(error.message.length + 1))
     expect(detail.at).toBe('markup-editor.js:10:5')
     expect(detail.stack).toContain('TypeError')
     expect(detail.selection.anchor.parent).toBe('paragraph')
@@ -51,6 +51,6 @@ describe('installErrorDetail', () => {
     vi.spyOn(MU, 'activeView').mockImplementation(() => { throw new Error('no view') })
     const report = vi.spyOn(MU, 'reportError').mockImplementation(() => {})
     listener({ message: 'boom', filename: 'f', lineno: 1, colno: 1 })
-    expect(report.mock.calls[0][2]).toContain('Detail could not be gathered: no view')
+    expect(report.mock.calls[0][1]).toContain('Detail could not be gathered: no view')
   })
 })

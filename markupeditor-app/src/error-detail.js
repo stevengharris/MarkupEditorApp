@@ -30,6 +30,7 @@ export function installErrorDetail(win = window) {
     } catch (failure) {
       info = `Detail could not be gathered: ${failure.message}`
     }
-    MU.reportError("InternalDetail", event.message, info)
+    // The host's log shows only the message, so the detail goes in it.
+    MU.reportError("InternalDetail", `${event.message} ${info}`)
   })
 }
