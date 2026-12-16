@@ -6,4 +6,16 @@ body { display: flex; margin: 0; font: 13px -apple-system, sans-serif; }
 #sidebar a { display: block; padding: 2px 6px; margin: 0 -6px; border-radius: 4px; text-decoration: none; }
 #sidebar a[aria-current] { background: color-mix(in srgb, currentColor 15%, transparent); font-weight: 600; }
 main { flex: 1; padding: 12px 24px; max-width: 720px; }
-img { max-width: 100%; }
+img { max-width: 100%; height: auto; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); padding: 4px 10px; text-align: left; vertical-align: top; }
+th { background: color-mix(in srgb, currentColor 8%, transparent); }
+table p, table h1, table h2, table h3, table h4, table h5, table h6 { margin: 0; }
+code { font-family: 'SF Mono', SFMono-Regular, ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; font-size: 1em; background-color: #F8F8F8; border-radius: 3px; }
+pre { margin: 0 0 15px; padding: 0 0.75em; min-height: 1.5em; background-color: #f6f8fa; border-radius: 3px; font-size: 1em; }
+pre > code { display: block; overflow-x: auto; padding: 0.75em 0; background-color: transparent; white-space: pre; }
+@media (prefers-color-scheme: dark) {
+  code { background-color: #808080; }
+  pre { background-color: #161b22; }
+  pre > code { background-color: transparent; }
+}
