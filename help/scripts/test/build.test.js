@@ -22,9 +22,10 @@ beforeEach(() => {
     out = path.join(repo, 'build/help')
     output = { log: [], error: [] }
     killed = []
-    write('help/book/template/page.html', '<html><head><meta name="AppleTitle" content="MarkupEditor Help"><title>{{title}}</title></head><body>{{content}}</body></html>')
+    write('help/book/template/page.html', '<html><head><meta name="AppleTitle" content="MarkupEditor Help"><title>{{title}}</title></head><body><p>{{appVersion}}</p>{{content}}</body></html>')
     write('help/book/template/style.css', 'body {}')
     write('help/book/template/sidebar.js', '//')
+    write('help/book/template/logo.svg', 'svg')
     write('help/book/content/guide/_section.md', '---\ntitle: Guide\norder: 1\n---\n')
     write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\ntext\n')
     write('help/scripts/src/x.js', 'code')
@@ -84,8 +85,8 @@ describe('defaults', () => {
 describe('bundle', () => {
     it('has Info.plist and en.lproj with pages, assets and the index', () => {
         expect(exec()).toBe(0)
-        for (const rel of ['Contents/Info.plist', 'Contents/Resources/en.lproj/pages/index.html',
-            'Contents/Resources/en.lproj/pages/guide/a.html', 'Contents/Resources/en.lproj/toc.js',
+        for (const rel of ['Contents/Info.plist', 'Contents/Resources/en.lproj/index.html',
+            'Contents/Resources/en.lproj/guide/a.html', 'Contents/Resources/en.lproj/toc.js',
             'Contents/Resources/en.lproj/css/style.css', 'Contents/Resources/en.lproj/MarkupEditor.cshelpindex']) {
             expect(fs.existsSync(path.join(bundle(), rel)), rel).toBe(true)
         }
@@ -98,7 +99,7 @@ describe('bundle', () => {
         expect(plistValue('CFBundlePackageType')).toBe('BNDL')
         expect(plistValue('CFBundleSignature')).toBe('hbwr')
         expect(plistValue('CFBundleDevelopmentRegion')).toBe('en')
-        expect(plistValue('HPDBookAccessPath')).toBe('pages/index.html')
+        expect(plistValue('HPDBookAccessPath')).toBe('index.html')
         expect(plistValue('HPDBookIndexPath')).toBe('MarkupEditor.cshelpindex')
         expect(plistValue('HPDBookTitle')).toBe('MarkupEditor Help')
         expect(plistValue('HPDBookType')).toBe('3')
@@ -107,11 +108,13 @@ describe('bundle', () => {
         expect(plistValue('MEBookMarkupVersion')).toBe('9.9.9 (1) — Test')
     })
 
-    it('uses the clock date as both versions and shows it on the front page', () => {
+    it('uses the clock date as both versions and shows the app version on the front page', () => {
         exec()
         expect(plistValue('CFBundleVersion')).toBe('20261204')
         expect(plistValue('CFBundleShortVersionString')).toBe('20261204')
-        expect(fs.readFileSync(path.join(lproj(), 'pages/index.html'), 'utf8')).toContain('20261204')
+        const index = fs.readFileSync(path.join(lproj(), 'index.html'), 'utf8')
+        expect(index).toContain('9.9.9 (1) — Test')
+        expect(index).not.toContain('20261204')
     })
 
     it('appends .N with --revision', () => {
@@ -130,7 +133,7 @@ describe('bundle', () => {
         exec()
         write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\nnew words\n')
         exec(['--revision', '2'])
-        expect(fs.readFileSync(path.join(lproj(), 'pages/guide/a.html'), 'utf8')).toContain('new words')
+        expect(fs.readFileSync(path.join(lproj(), 'guide/a.html'), 'utf8')).toContain('new words')
         expect(plistValue('CFBundleVersion')).toBe('20261204.2')
     })
 
@@ -157,6 +160,7 @@ describe('source hash', () => {
         const files = {
             'help/book/content/guide/_section.md': fs.readFileSync(path.join(repo, 'help/book/content/guide/_section.md')),
             'help/book/content/guide/a.md': fs.readFileSync(path.join(repo, 'help/book/content/guide/a.md')),
+            'help/book/template/logo.svg': fs.readFileSync(path.join(repo, 'help/book/template/logo.svg')),
             'help/book/template/page.html': fs.readFileSync(path.join(repo, 'help/book/template/page.html')),
             'help/book/template/sidebar.js': fs.readFileSync(path.join(repo, 'help/book/template/sidebar.js')),
             'help/book/template/style.css': fs.readFileSync(path.join(repo, 'help/book/template/style.css')),

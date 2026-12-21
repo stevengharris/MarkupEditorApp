@@ -7,7 +7,12 @@
 <link rel="stylesheet" href="{{root}}css/style.css">
 </head>
 <body data-root="{{root}}">
-<nav id="sidebar"></nav>
+<nav id="sidebar">
+<div class="masthead">
+<img src="{{root}}img/logo.svg" alt="MarkupEditor" width="64" height="64">
+<p class="version">{{appVersion}}</p>
+</div>
+</nav>
 <main>
 {{content}}
 </main>

@@ -10,10 +10,10 @@ const BOOK = 'file:///Help/en.lproj/'
 const toc = {
     pages: [],
     sections: [
-        { title: 'Welcome', pages: [{ title: 'Welcome', href: 'pages/welcome/welcome.html' }] },
+        { title: 'Welcome', pages: [{ title: 'Welcome', href: 'welcome/welcome.html' }] },
         { title: 'Editing', pages: [
-            { title: 'Overview', href: 'pages/editing/overview.html' },
-            { title: 'Tables', href: 'pages/editing/tables.html' },
+            { title: 'Overview', href: 'editing/overview.html' },
+            { title: 'Tables', href: 'editing/tables.html' },
         ] },
     ],
 }
@@ -56,50 +56,50 @@ function open(page, { scrollY = 0, height = 500, contentHeight = 500, contentWid
 
 describe('sidebar selection', () => {
     it('marks the page being shown, even when the address names a heading', () => {
-        expect(open('pages/editing/tables.html').marked()).toEqual(['Tables'])
-        expect(open('pages/editing/overview.html#setup').marked()).toEqual(['Overview'])
+        expect(open('editing/tables.html').marked()).toEqual(['Tables'])
+        expect(open('editing/overview.html#setup').marked()).toEqual(['Overview'])
     })
 
     it('marks nothing on the entry page, which is not in the sidebar', () => {
-        expect(open('pages/index.html').marked()).toEqual([])
+        expect(open('index.html').marked()).toEqual([])
     })
 })
 
 describe('page keys', () => {
     it('moves to the next and previous page with the arrow keys, across sections', () => {
-        expect(open('pages/editing/overview.html')('ArrowRight')).toBe('pages/editing/tables.html')
-        expect(open('pages/editing/overview.html')('ArrowLeft')).toBe('pages/welcome/welcome.html')
+        expect(open('editing/overview.html')('ArrowRight')).toBe('editing/tables.html')
+        expect(open('editing/overview.html')('ArrowLeft')).toBe('welcome/welcome.html')
     })
 
     it('treats the entry page as the first page', () => {
-        expect(open('pages/index.html')('ArrowRight')).toBe('pages/welcome/welcome.html')
-        expect(open('pages/welcome/welcome.html')('ArrowLeft')).toBe('pages/index.html')
-        expect(open('pages/index.html')('ArrowLeft')).toBeUndefined()
+        expect(open('index.html')('ArrowRight')).toBe('welcome/welcome.html')
+        expect(open('welcome/welcome.html')('ArrowLeft')).toBe('index.html')
+        expect(open('index.html')('ArrowLeft')).toBeUndefined()
     })
 
     it('stops at the last page', () => {
-        expect(open('pages/editing/tables.html')('ArrowRight')).toBeUndefined()
+        expect(open('editing/tables.html')('ArrowRight')).toBeUndefined()
     })
 
     it('turns the page with Page Down only at the bottom, and Page Up only at the top', () => {
         const long = { contentHeight: 2000 }
-        expect(open('pages/editing/overview.html', long)('PageDown')).toBeUndefined()
-        expect(open('pages/editing/overview.html', { ...long, scrollY: 1500 })('PageDown')).toBe('pages/editing/tables.html')
-        expect(open('pages/editing/overview.html', { ...long, scrollY: 1500 })('PageUp')).toBeUndefined()
-        expect(open('pages/editing/overview.html', long)('PageUp')).toBe('pages/welcome/welcome.html')
+        expect(open('editing/overview.html', long)('PageDown')).toBeUndefined()
+        expect(open('editing/overview.html', { ...long, scrollY: 1500 })('PageDown')).toBe('editing/tables.html')
+        expect(open('editing/overview.html', { ...long, scrollY: 1500 })('PageUp')).toBeUndefined()
+        expect(open('editing/overview.html', long)('PageUp')).toBe('welcome/welcome.html')
     })
 
     it('does not turn pages while a key is held down', () => {
-        expect(open('pages/editing/overview.html')('PageDown', { repeat: true })).toBeUndefined()
+        expect(open('editing/overview.html')('PageDown', { repeat: true })).toBeUndefined()
     })
 
     it('leaves modified keys to the viewer', () => {
         for (const flag of ['metaKey', 'ctrlKey', 'altKey', 'shiftKey']) {
-            expect(open('pages/editing/overview.html')('ArrowRight', { [flag]: true })).toBeUndefined()
+            expect(open('editing/overview.html')('ArrowRight', { [flag]: true })).toBeUndefined()
         }
     })
 
     it('leaves the arrow keys to a page that scrolls sideways', () => {
-        expect(open('pages/editing/overview.html', { contentWidth: 1200 })('ArrowRight')).toBeUndefined()
+        expect(open('editing/overview.html', { contentWidth: 1200 })('ArrowRight')).toBeUndefined()
     })
 })

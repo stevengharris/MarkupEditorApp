@@ -110,7 +110,7 @@ function build(options, deps) {
     const now = deps.now()
     const version = `${stamp(now)}${options.revision ? `.${options.revision}` : ''}`
     const markupVer = markupVersion(options.markup)
-    const { files } = buildPages({ sourceDir: options.source, markup: options.markup, version })
+    const { files } = buildPages({ sourceDir: options.source, markup: options.markup, appVersion: markupVer })
     const plist = infoPlist({
         CFBundleDevelopmentRegion: 'en',
         CFBundleIdentifier: options.dev ? `${BOOK_ID}.dev${timestamp(now)}` : BOOK_ID,

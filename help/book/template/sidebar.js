@@ -28,7 +28,7 @@
     })
 
     // Left and Right turn the page. Page Up and Page Down do too, once there is nothing left to scroll.
-    var order = ['pages/index.html'].concat(toc.pages, ...toc.sections.map(function (section) { return section.pages }))
+    var order = ['index.html'].concat(toc.pages, ...toc.sections.map(function (section) { return section.pages }))
         .map(function (page) { return address(page.href || page) })
     var here = order.indexOf(shown)
     document.addEventListener('keydown', function (event) {

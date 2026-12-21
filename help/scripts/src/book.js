@@ -1,4 +1,4 @@
 export const BOOK_NAME = 'MarkupEditor Help'
-// Pages live under pages/, apart from the stylesheet, scripts and images at the top of the bundle.
-export const PAGES = 'pages/'
+// Pages sit at the top of the bundle: Help resolves a search hit relative to the folder of the entry page.
+export const PAGES = ''
 export const ENTRY_PAGE = `${PAGES}index.html`

@@ -15,17 +15,17 @@ MarkupEditor supports two kinds of front matter:
 
 ## YAML Metadata
 
-Markdown supports metadata front matter using YAML with a `---` line at the top and bottom. In MarkupEditor, metadata front matter is labeled, and you can edit it directly.
+Many Markdown tools support metadata front matter written in YAML, with a `---` line at the top and bottom. In MarkupEditor, metadata front matter is labeled, and you can edit it directly.
 
 <img src="B49C1BFE-D106-4CF9-9C82-DC5BE3F99C54.PNG" width="1546" height="284">
 
 You can use the expand/collapse marker at the top to collapse the block if you don't want to see it as you edit.
 
-The metadata can contain only text, and you cannot format the text (e.g., bold is disallowed). MarkupEditor does not do any validation checking on the metadata. It does prevent you from inserting images, tables, and other non-text content into the block. (It's possible to paste content into the block that causes it to break into multiple blocks, but only the top block is treated as metadata.)
+The metadata can contain only text, and you cannot format the text (e.g., bold is disallowed). MarkupEditor does not validate the metadata as YAML, but it reports constructs it cannot handle, such as multi-line values, nested entries, or a line without a colon, as warnings in the Log. It does prevent you from inserting images, tables, and other non-text content into the block. (It's possible to paste content into the block that causes it to break into multiple blocks, but only the top block is treated as metadata.)
 
 ## HTML
 
-This is the MarkupEditor HTML front-matter rendered in the README.md:
+This is the MarkupEditor HTML front matter rendered in the README.md:
 
 <img src="92F4B29C-442C-4600-A5D4-FAFB73466ECB.PNG" width="1538" height="318">
 

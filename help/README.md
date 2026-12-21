@@ -147,11 +147,10 @@ build/help/
       Info.plist                   book name, identifier, version, source hash, entry page
       Resources/
         en.lproj/
-          pages/
-            index.html             the entry page (HPDBookAccessPath)
-            page.html              a top-level page
-            section-name/
-              page.html            a page in the section
+          index.html               the entry page (HPDBookAccessPath)
+          page.html                a top-level page
+          section-name/
+            page.html              a page in the section
           css/style.css
           js/sidebar.js
           images/                  the images the pages use, copied from the source

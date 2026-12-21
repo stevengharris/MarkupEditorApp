@@ -1,12 +1,12 @@
 ---
-title: Editing
+title: Using the Editor
 section: editing
 order: 2
 helpanchor: ""
 description: How to edit a document.
 ---
 
-# Editing
+# Using the Editor
 
 As you edit, you will want to organize your document into headings, format text, indent, and so on. Each editing action can be performed using the built-in editing toolbar, and each of the toolbar actions is accessible from the application menu bar. Each action maps to a hotkey combination that is displayed as a hint in the toolbar and in the application menu. For descriptive purposes, let's discuss the toolbar first, since it will help with terminology. Then we will move on to discussing hotkeys and Markdown-style inline markers.
 
@@ -94,7 +94,7 @@ You can indent any paragraph (or image) using the indent button. Indented paragr
 
 ### Formatting Text
 
-The *Format Bar* applies **bold**, *italic*, `code`*,* or ~~strikethrough~~ formatting to text. They can be *~~**`combined`**~~*.
+The *Format Bar* applies **bold**, *italic*, `code`, or ~~strikethrough~~ formatting to text. They can be *~~**`combined`**~~*.
 
 While you can select text and then format the selection, you can also use the format buttons and their hotkeys to start and end a formatted section. So, for example, if you want to type bold text, press ⌘B and continue typing in **bold** until you press ⌘B again to stop bolding.
 
@@ -198,7 +198,7 @@ If you are writing a document that contains code blocks, this approach to identi
 
 ### Lists and Indenting
 
-Start a bulleted list in a new paragraph with `* ` and a numbered list with `1 `. Indent a paragraph by starting it with `> `. The space triggers the style change. As for headers, you can press *Delete* after the style change if what you wanted was actually a paragraph beginning with `*`, a number, or `>`. Lists and indenting inline markers only work at the beginning of a new paragraph. They work inside of tables, because table cells contain empty paragraphs by default. They don't work inside of lists.
+Start a bulleted list in a new paragraph with `* `and a numbered list with `1. `. Indent a paragraph by starting it with `> `. The space triggers the style change. As for headers, you can press *Delete* after the style change if what you wanted was actually a paragraph beginning with `*`, a number, or `>`. Lists and indenting inline markers only work at the beginning of a new paragraph. They work inside of tables, because table cells contain empty paragraphs by default. They don't work inside of lists.
 
 ### Text Formatting
 
