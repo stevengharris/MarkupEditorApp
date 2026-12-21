@@ -99,8 +99,12 @@ struct TemplatesInfoView: View {
             titleVisibility: .visible,
             presenting: deleteRequest
         ) { item in
-            Button("Delete", role: .destructive) { delete(item) }
-            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) {
+                showDelete = false
+                deleteRequest = nil
+                Task { delete(item) }
+            }
+            Button("Cancel", role: .cancel) { deleteRequest = nil }
         } message: { _ in
             Text("This removes the template and its files. It cannot be undone.")
         }
