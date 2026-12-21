@@ -449,6 +449,33 @@ export function goToSuggestion(view, direction) {
   return { found: true, id: target.id, block: target.block }
 }
 
+// A suggestion this close to the top of the view is under the toolbar.
+const TOOLBAR_CLEARANCE = 70
+
+/**
+ * Scroll the next pending suggestion, as `goToSuggestion` would choose it, to the middle of the view unless it
+ * is already fully visible. The selection is left alone, so typing is not redirected onto the suggestion. A
+ * failure to scroll is reported and ignored, because it must not undo a proposal that was made.
+ *
+ * @param {object} view - EditorView
+ * @returns {boolean} true when the view was scrolled
+ */
+export function revealNextSuggestion(view) {
+  const target = nextSuggestionTarget(view.state, 'next')
+  if (!target) return false
+  try {
+    const { top, bottom } = view.coordsAtPos(target.from)
+    if (top >= TOOLBAR_CLEARANCE && bottom <= window.innerHeight) return false
+    const { node } = view.domAtPos(target.from)
+    const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement
+    element.scrollIntoView({ block: 'center' })
+    return true
+  } catch (error) {
+    console.warn('revealNextSuggestion: could not scroll the suggestion into view', error)
+    return false
+  }
+}
+
 /**
  * The pending suggestion whose range the selection covers exactly, which is where `goToSuggestion` leaves it.
  * Null for a caret and for any other selection.
@@ -600,7 +627,7 @@ function bridge(name, run) {
 /**
  * Propose edits as suggestions in the active editor: see planProposals for the edit shape and the refusals.
  * Nothing in the document changes, nothing enters the undo history, and the host is not told the document was
- * edited. Installs the plugin when the first suggestion is proposed.
+ * edited. Installs the plugin when the first suggestion is proposed, and scrolls the next one into view.
  *
  * @param {object[]} edits - 1 to 200 `{block, expected, find, replace, note?}`
  * @returns {string} JSON: `{ok: true, results}` where a result is `{index, status: 'proposed', id, block}` or
@@ -617,6 +644,7 @@ export const proposeEdits = bridge('proposeEdits', (view, edits) => {
     let nextId = suggestionsKey.getState(view.state).nextId
     for (const result of results) if (result.status === 'proposed') result.id = `s${nextId++}`
     view.dispatch(view.state.tr.setMeta('addToHistory', false).setMeta(suggestionsKey, { add: proposals }))
+    revealNextSuggestion(view)
   }
   return { ok: true, results }
 })

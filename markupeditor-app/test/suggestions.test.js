@@ -1565,6 +1565,69 @@ describe('Return through a real EditorView that already has a Return handler', (
   })
 })
 
+describe('proposeEdits brings the next suggestion into view', () => {
+  const lines = ['a1 here', 'b2 here', 'c3 here']
+  // Each paragraph is 9 positions: block i holds positions 1 + 9i up to 8 + 9i.
+  const setup = ({ caretAt = 1, coords = { top: 900, bottom: 920 } } = {}) => {
+    const document_ = doc(...lines.map(text => p(text)))
+    const view = plainView(document_)
+    const scrolled = []
+    const elements = lines.map((_, block) => ({ nodeType: 1, scrollIntoView: (options) => scrolled.push({ block, options }) }))
+    view.coordsAtPos = vi.fn(() => coords)
+    view.domAtPos = (pos) => ({ node: elements[view.state.doc.resolve(pos).index(0)], offset: 0 })
+    view.updateState(view.state.apply(view.state.tr.setSelection(TextSelection.create(document_, caretAt))))
+    active(view)
+    return { document_, view, scrolled }
+  }
+  const proposeAtBlocks = (document_, ...blocks) => JSON.parse(proposeEdits(
+    blocks.map(block => edit(document_, block, lines[block].slice(0, 2), 'X'))))
+
+  test('scrolls to the first suggestion at or after the caret and leaves the selection where it was', () => {
+    const { document_, view, scrolled } = setup({ caretAt: 10 })
+    proposeAtBlocks(document_, 0, 2)
+    expect(scrolled).toEqual([{ block: 2, options: { block: 'center' } }])
+    expect(view.state.selection.from).toBe(10)
+    expect(view.state.selection.empty).toBe(true)
+    expect(view.transactions.length).toBe(1)
+  })
+
+  test('wraps round to the first suggestion when none follow the caret', () => {
+    const { document_, scrolled } = setup({ caretAt: 24 })
+    proposeAtBlocks(document_, 0, 2)
+    expect(scrolled.map(s => s.block)).toEqual([0])
+  })
+
+  test('does not scroll when the suggestion is already in view', () => {
+    const { document_, scrolled } = setup({ coords: { top: 200, bottom: 220 } })
+    proposeAtBlocks(document_, 1)
+    expect(scrolled).toEqual([])
+  })
+
+  test('scrolls when the suggestion is above the visible area or below it', () => {
+    const above = setup({ coords: { top: 10, bottom: 30 } })
+    proposeAtBlocks(above.document_, 1)
+    expect(above.scrolled.length).toBe(1)
+    const below = setup({ coords: { top: window.innerHeight, bottom: window.innerHeight + 20 } })
+    proposeAtBlocks(below.document_, 1)
+    expect(below.scrolled.length).toBe(1)
+  })
+
+  test('does not scroll when every edit is refused', () => {
+    const { document_, scrolled } = setup()
+    const result = JSON.parse(proposeEdits([edit(document_, 1, 'nope', 'X')]))
+    expect(result.results[0].status).toBe('refused')
+    expect(scrolled).toEqual([])
+  })
+
+  test('a failure to scroll does not turn a proposal into a refusal', () => {
+    const { document_, view } = setup()
+    view.coordsAtPos = () => { throw new RangeError('no layout') }
+    const result = proposeAtBlocks(document_, 1)
+    expect(result.ok).toBe(true)
+    expect(result.results[0].status).toBe('proposed')
+  })
+})
+
 describe('proposeEdits', () => {
   test('with no active view it says so instead of throwing', () => {
     active(undefined)
