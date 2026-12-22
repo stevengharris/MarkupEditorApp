@@ -15,4 +15,7 @@ enum InfoType: String, CaseIterable, Identifiable {
 
     /// UserDefaults key holding the selected tab.
     static let storageKey = "infoType"
+
+    /// Area shown when no selection has been saved.
+    static let defaultType: InfoType = .log
 }

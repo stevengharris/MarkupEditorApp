@@ -17,7 +17,7 @@ struct AppToolbarView: ToolbarContent {
     @ObservedObject var infoHide: SideHolder
     let toggleToolbar: () -> Void
     @Environment(EditLog.self) private var editLog
-    @AppStorage(InfoType.storageKey) private var infoType: InfoType = .plugins
+    @AppStorage(InfoType.storageKey) private var infoType: InfoType = InfoType.defaultType
     
     @ScaledMetric(relativeTo: .title3) var iconSize: CGFloat = 22
 

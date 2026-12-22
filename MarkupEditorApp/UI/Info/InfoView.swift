@@ -13,7 +13,7 @@ import MarkupEditorAppLib
 struct InfoView: View {
 
     /// Shared with the toolbar, which selects Log when there is something unread.
-    @AppStorage(InfoType.storageKey) private var infoType: InfoType = .plugins
+    @AppStorage(InfoType.storageKey) private var infoType: InfoType = InfoType.defaultType
     @ObservedObject var infoHide: SideHolder
     
     let height = ToolbarConfig.fromDefaults().toolbarHeight() - 1
