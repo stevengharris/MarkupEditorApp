@@ -10,6 +10,7 @@ import { MarkupEditorDelegate } from "./delegate.js"
 import { getMarkdown, exportMarkdown, importMarkdown } from "./markdown.js"
 import { tightenHtml } from "./tight-lists.js"
 import { ensureInstalled as ensureTaskLists, setTaskListsEnabled } from "./task-list.js"
+import { ensureInstalled as ensureCodeCorrection } from "./code-correction.js"
 import { rebaseSource } from "./source-map.js"
 import { makeInsertTableWithHeader } from "./tables.js"
 import { getSelectionBlockIndex, selectBlockIndex, blockIndexAtOffset, offsetForBlockIndex } from "./blocks.js"
@@ -49,6 +50,11 @@ MU.importMarkdown = (content) => {
 MU.enableTaskLists = (enabled = true) => {
   const view = MU.activeView()
   if (view) setTaskListsEnabled(view, enabled)
+}
+// Code blocks are kept free of spelling correction and autocorrect, which the editor turns on for everything else.
+MU.preventCodeCorrection = () => {
+  const view = MU.activeView()
+  if (view) ensureCodeCorrection(view)
 }
 MU.tightenHtml = tightenHtml
 MU.rebaseSource = rebaseSource

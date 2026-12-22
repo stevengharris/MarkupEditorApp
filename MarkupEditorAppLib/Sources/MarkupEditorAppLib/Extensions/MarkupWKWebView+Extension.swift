@@ -53,6 +53,13 @@ extension MarkupWKWebView {
         }
     }
 
+    /// Stop spelling correction and autocorrect from acting inside code blocks in the active editor. Safe to call more than once.
+    public func preventCodeCorrection() {
+        executeJavaScript("MU.preventCodeCorrection()") { _, error in
+            if let error { Logger.webview.error("Error preventing correction in code blocks: \(error)") }
+        }
+    }
+
     public func rebaseSource(_ baseText: String) async -> String? {
         await runBlockFunction("MU.rebaseSource(\(Self.jsLiteral(baseText)))", name: "rebaseSource")
     }

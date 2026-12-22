@@ -1362,6 +1362,7 @@ extension MarkupDocumentView: MarkupDelegate {
         view.setToolbarVisible(!AppConfig.shared.isHidden())
         view.applyColumnWidth()
         view.applyContinuousSpellChecking(AppConfig.shared.spellcheck)
+        view.preventCodeCorrection()
         AppDelegate.shared?.receiveContextTargets(from: view)
         // Consumed here even when a Finder open wins, so it can't carry over to a later window.
         let showWelcomeDocument = AppDelegate.consumePendingWelcomeDocument()
