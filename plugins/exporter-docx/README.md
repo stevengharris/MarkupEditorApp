@@ -37,7 +37,7 @@ Links to web addresses and other documents stay clickable. The link's title text
 ### Styles and layout
 
 * Code uses the SF Mono font, which is on your Mac but may not be on the machine that opens the file. A word processor without it substitutes another font.
-* Tables keep the border style you chose in the editor.
+* A table in an HTML document keeps its border style, whether none, outer, header or full grid.
 * A heading inside a block quote keeps its heading style, but the quote's indent is not applied to it.
 * Pages are US Letter. Choose a different paper size in your word processor after opening the file.
 
