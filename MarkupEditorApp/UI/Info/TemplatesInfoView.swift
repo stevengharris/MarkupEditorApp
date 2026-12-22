@@ -64,6 +64,16 @@ struct TemplatesInfoView: View {
         } label: {
             header
                 .padding(.leading, -InfoSectionLayout.chevronInset)
+            // On the header, not the group: a modifier on the group is applied to every row, so the sheet was presented once per row.
+            .sheet(item: $pending, onDismiss: reload) { pendingTemplate in
+                AddTemplateView(title: "Add Template", detail: "From \(pendingTemplate.url.lastPathComponent)", confirmTitle: "Add", name: pendingTemplate.name, description: pendingTemplate.description) { name, description in
+                    Task { await add(pendingTemplate.url, name: name, description: description) }
+                    pending = nil
+                } onCancel: {
+                    pendingTemplate.url.stopAccessingSecurityScopedResource()
+                    pending = nil
+                }
+            }
         }
         // The selection is drawn here, not by the list, because the list draws it in the accent color
         // while it has keyboard focus and in gray otherwise.
@@ -83,15 +93,6 @@ struct TemplatesInfoView: View {
         .onKeyPress(.downArrow) { moveSelection(by: 1) }
         .onAppear(perform: reload)
         .onReceive(NotificationCenter.default.publisher(for: .templatesDidChange)) { _ in reload() }
-        .sheet(item: $pending, onDismiss: reload) { pendingTemplate in
-            AddTemplateView(title: "Add Template", detail: "From \(pendingTemplate.url.lastPathComponent)", confirmTitle: "Add", name: pendingTemplate.name, description: pendingTemplate.description) { name, description in
-                Task { await add(pendingTemplate.url, name: name, description: description) }
-                pending = nil
-            } onCancel: {
-                pendingTemplate.url.stopAccessingSecurityScopedResource()
-                pending = nil
-            }
-        }
         .confirmationDialog(
             "Delete \"\(deleteRequest?.manifest.name ?? "")\"?",
             isPresented: $showDelete,
