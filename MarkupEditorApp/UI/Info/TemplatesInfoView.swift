@@ -64,7 +64,7 @@ struct TemplatesInfoView: View {
         } label: {
             header
                 .padding(.leading, -InfoSectionLayout.chevronInset)
-            // On the header, not the group: a modifier on the group is applied to every row, so the sheet was presented once per row.
+            // Presentations are on the header, not the group: a modifier on the group is applied to every row, so each was presented once per row.
             .sheet(item: $pending, onDismiss: reload) { pendingTemplate in
                 AddTemplateView(title: "Add Template", detail: "From \(pendingTemplate.url.lastPathComponent)", confirmTitle: "Add", name: pendingTemplate.name, description: pendingTemplate.description) { name, description in
                     Task { await add(pendingTemplate.url, name: name, description: description) }
@@ -73,6 +73,22 @@ struct TemplatesInfoView: View {
                     pendingTemplate.url.stopAccessingSecurityScopedResource()
                     pending = nil
                 }
+            }
+            .confirmationDialog(
+                "Delete \"\(deleteRequest?.manifest.name ?? "")\"?",
+                isPresented: $showDelete,
+                titleVisibility: .visible,
+                presenting: deleteRequest
+            ) { item in
+                Button("Delete", role: .destructive) { delete(item) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("This removes the template and its files. It cannot be undone.")
+            }
+            .alert(failureTitle, isPresented: $showFailure) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
             }
         }
         // The selection is drawn here, not by the list, because the list draws it in the accent color
@@ -93,26 +109,6 @@ struct TemplatesInfoView: View {
         .onKeyPress(.downArrow) { moveSelection(by: 1) }
         .onAppear(perform: reload)
         .onReceive(NotificationCenter.default.publisher(for: .templatesDidChange)) { _ in reload() }
-        .confirmationDialog(
-            "Delete \"\(deleteRequest?.manifest.name ?? "")\"?",
-            isPresented: $showDelete,
-            titleVisibility: .visible,
-            presenting: deleteRequest
-        ) { item in
-            Button("Delete", role: .destructive) {
-                showDelete = false
-                deleteRequest = nil
-                Task { delete(item) }
-            }
-            Button("Cancel", role: .cancel) { deleteRequest = nil }
-        } message: { _ in
-            Text("This removes the template and its files. It cannot be undone.")
-        }
-        .alert(failureTitle, isPresented: $showFailure) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(failure ?? "")
-        }
     }
 
     private var header: some View {
