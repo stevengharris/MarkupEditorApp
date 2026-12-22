@@ -134,7 +134,7 @@ struct MarkupDocumentView: View {
         .hide(infoHide)
         .styling(inset: 0, visibleThickness: 1, hideSplitter: true)
         .onChange(of: toolbarConfigJSON) { _, _ in
-            markupConfiguration.toolbarConfig = ToolbarConfig.fromDefaults()
+            markupConfiguration.toolbarConfig = ToolbarConfig.fromDefaults().forMarkdownTables()
             reloadEditorForConfigChange()
         }
         // Keyed on pluginsRevision, not the exporters/codeViews arrays directly -- see
@@ -356,7 +356,7 @@ struct MarkupDocumentView: View {
     init() {
         // The markupConfiguration must be set before the first render.
         let config = MarkupWKWebViewConfiguration()
-        config.toolbarConfig = ToolbarConfig.fromDefaults()
+        config.toolbarConfig = ToolbarConfig.fromDefaults().forMarkdownTables()
         config.keymapConfig = KeymapConfig.fromDefaults()
         config.behaviorConfig = BehaviorConfig.fromDefaults()
         config.delegate = "MarkupEditorDelegate"
@@ -373,7 +373,7 @@ struct MarkupDocumentView: View {
     
     /// Load the markupConfiguration with the configuration data from the JSON for each type of config.
     private func applyStoredConfigOverrides() {
-        markupConfiguration.toolbarConfig = Self.decodeConfig(ToolbarConfig.self, from: toolbarConfigJSON)
+        markupConfiguration.toolbarConfig = Self.decodeConfig(ToolbarConfig.self, from: toolbarConfigJSON)?.forMarkdownTables()
         markupConfiguration.keymapConfig = Self.decodeConfig(KeymapConfig.self, from: keymapConfigJSON)
         markupConfiguration.behaviorConfig = Self.decodeConfig(BehaviorConfig.self, from: behaviorConfigJSON)
     }
@@ -1448,7 +1448,7 @@ extension MarkupDocumentView: MarkupDelegate {
         }
     }
 
-    /// Already in a table: show TableEditView (Add/Delete/Border) instead of TableInsertView,
+    /// Already in a table: show TableEditView (Add/Delete) instead of TableInsertView,
     /// which only ever creates a new table. Both are popovers sharing the same popupAnchor
     /// positioning, so the two flows feel consistent regardless of which one comes up.
     func markupInsertTable(_ view: MarkupWKWebView?) {

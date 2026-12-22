@@ -114,7 +114,7 @@ struct ContextMenuTests {
         #expect(titles(for: target(image: true)).first == ["Edit Image…"])
         let table = sections(for: target(table: true)).first
         #expect(table?.map(\.title) == ["Table"])
-        #expect(table?.first?.submenu?.items.map(\.title) == ["Add", "Delete", "Border"])
+        #expect(table?.first?.submenu?.items.map(\.title) == ["Add", "Delete"])
         #expect(titles(for: target(suggestion: true)).first == ["Accept+Next", "Reject+Next"])
     }
 
@@ -146,7 +146,6 @@ struct ContextMenuTests {
         let expected = [
             "MU.openImageDialog()": "image", "MU.insertHRule()": "hrule", "MU.insertTable(1, 1)": "tableCreate",
             "MU.addRow(\"BEFORE\")": "tableEdit", "MU.addCol(\"AFTER\")": "tableEdit", "MU.deleteTableArea(\"ROW\")": "tableEdit",
-            "MU.borderTable(\"none\")": "tableEdit", "MU.addHeader()": "tableHeader",
         ]
         let commands = items(in: delegate.buildMenu()).filter { expected.keys.contains($0.representedObject as? String ?? "") }
         #expect(Set(commands.compactMap { $0.representedObject as? String }) == Set(expected.keys))
@@ -160,6 +159,29 @@ struct ContextMenuTests {
         }
         MarkupEditor.selectionState.disabledCommands = []
         #expect(commands.allSatisfy { delegate.validateMenuItem($0) })
+    }
+
+    @Test("The Create item of the Table menu is disabled while the selection is in a table")
+    func createTableSubmenuIsDisabledInATable() throws {
+        defer { MarkupEditor.selectionState.disabledCommands = [] }
+        func items(in menu: NSMenu) -> [NSMenuItem] {
+            menu.items.flatMap { [$0] + ($0.submenu.map(items(in:)) ?? []) }
+        }
+        let tableMenu = try #require(items(in: delegate.buildMenu()).first { $0.title == "Table" && $0.submenu != nil })
+        let create = try #require(tableMenu.submenu?.items.first { $0.title == "Create" })
+        let add = try #require(tableMenu.submenu?.items.first { $0.title == "Add" })
+        defer { MarkupEditor.selectionState.table = false }
+        MarkupEditor.selectionState.table = false
+        MarkupEditor.selectionState.disabledCommands = []
+        #expect(delegate.validateMenuItem(create), "enabled outside a table, as in a new document before any state is reported")
+        MarkupEditor.selectionState.table = true
+        #expect(!delegate.validateMenuItem(create), "disabled in a table")
+        MarkupEditor.selectionState.table = false
+        MarkupEditor.selectionState.disabledCommands = ["tableCreate"]
+        #expect(!delegate.validateMenuItem(create), "disabled where no table can be created")
+        #expect(create.action != nil)
+        #expect(create.target === delegate)
+        #expect(delegate.validateMenuItem(add), "Add stays enabled in a table")
     }
 
     @Test("Items follow the commands the editor reports as not applying, as the selection changes")

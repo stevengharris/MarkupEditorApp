@@ -729,6 +729,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case #selector(saveAsTemplate(_:)):
             // Only a Markdown document can be a template.
             return !(AppControl.shared.document?.isHTMLish ?? false)
+        case #selector(tableCreateSubmenu(_:)):
+            // A table cannot be created inside a table, and the source view has no editor to create one in.
+            let selection = MarkupEditor.selectionState
+            return !suggestionsState().sourceShowing && selection.isEnabled("tableCreate") && !selection.isInTable
         case #selector(showInFinder(_:)):
             // An untitled document has no file to show, and a file deleted behind the app's back is not there to reveal.
             guard let url = AppControl.shared.document?.url else { return false }
@@ -750,14 +754,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// The name the editor reports in its disabled commands for a menu item's JavaScript, or nil if it reports none.
     static func editorCommandName(for js: String) -> String? {
         if js.hasPrefix("MU.insertTable(") { return "tableCreate" }
-        if js.hasPrefix("MU.addRow(") || js.hasPrefix("MU.addCol(") || js.hasPrefix("MU.deleteTableArea(") || js.hasPrefix("MU.borderTable(") { return "tableEdit" }
+        if js.hasPrefix("MU.addRow(") || js.hasPrefix("MU.addCol(") || js.hasPrefix("MU.deleteTableArea(") { return "tableEdit" }
         switch js {
         case "MU.openImageDialog()": return "image"
         case "MU.insertHRule()": return "hrule"
-        case "MU.addHeader()": return "tableHeader"
         default: return nil
         }
     }
+
+    /// The action of the Create item, which only opens its submenu. It has an action so that it can be disabled.
+    @objc func tableCreateSubmenu(_ sender: NSMenuItem) {}
 
     /// Execute a JavaScript command on the selected MarkupWKWebView.
     /// Menu items store their JS command string in representedObject.
@@ -873,7 +879,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let tableMenu = NSMenu(title: "Table")
 
         // Create submenu — rows x cols grid
-        let createItem = NSMenuItem(title: "Create", action: nil, keyEquivalent: "")
+        let createItem = NSMenuItem(title: "Create", action: #selector(tableCreateSubmenu(_:)), keyEquivalent: "")
+        createItem.target = self
         let createMenu = NSMenu(title: "Create")
         for rows in 1...4 {
             let rowItem = NSMenuItem(title: "\(rows) Row\(rows > 1 ? "s" : "")", action: nil, keyEquivalent: "")
@@ -894,9 +901,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         addMenu.addItem(jsMenuItem(title: "Row Below", js: "MU.addRow(\"AFTER\")"))
         addMenu.addItem(jsMenuItem(title: "Column Before", js: "MU.addCol(\"BEFORE\")"))
         addMenu.addItem(jsMenuItem(title: "Column After", js: "MU.addCol(\"AFTER\")"))
-        if config.menus["tableHeader"] == true {
-            addMenu.addItem(jsMenuItem(title: "Header", js: "MU.addHeader()"))
-        }
         addItem.submenu = addMenu
         tableMenu.addItem(addItem)
 
@@ -908,18 +912,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         deleteMenu.addItem(jsMenuItem(title: "Table", js: "MU.deleteTableArea(\"TABLE\")"))
         deleteItem.submenu = deleteMenu
         tableMenu.addItem(deleteItem)
-
-        // Border submenu
-        if config.menus["tableBorder"] == true {
-            let borderItem = NSMenuItem(title: "Border", action: nil, keyEquivalent: "")
-            let borderMenu = NSMenu(title: "Border")
-            borderMenu.addItem(jsMenuItem(title: "All", js: "MU.borderTable(\"cell\")"))
-            borderMenu.addItem(jsMenuItem(title: "Outer", js: "MU.borderTable(\"outer\")"))
-            borderMenu.addItem(jsMenuItem(title: "Header", js: "MU.borderTable(\"header\")"))
-            borderMenu.addItem(jsMenuItem(title: "None", js: "MU.borderTable(\"none\")"))
-            borderItem.submenu = borderMenu
-            tableMenu.addItem(borderItem)
-        }
 
         tableItem.submenu = tableMenu
         return tableItem

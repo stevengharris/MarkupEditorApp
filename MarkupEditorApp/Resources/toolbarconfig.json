@@ -18,8 +18,8 @@
     },
     "menus": {
         "styleName": true,
-        "tableHeader": true,
-        "tableBorder": true
+        "tableHeader": false,
+        "tableBorder": false
     },
     "insertBar": {
         "link": true,

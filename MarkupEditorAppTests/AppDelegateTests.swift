@@ -529,3 +529,24 @@ import MarkupEditorAppLib
         #expect(delegate.shortcutsSubmenu.items.allSatisfy { $0.isEnabled })
     }
 }
+
+@MainActor struct TableMenuCommandsTests {
+
+    private func commands(in menu: NSMenu?) -> Set<String> {
+        func walk(_ menu: NSMenu) -> [NSMenuItem] {
+            menu.items.flatMap { [$0] + ($0.submenu.map(walk) ?? []) }
+        }
+        guard let menu else { return [] }
+        return Set(walk(menu).compactMap { $0.representedObject as? String })
+    }
+
+    @Test func theTableMenuHasNoHeaderOrBorderCommandsWhateverTheCachedConfigSays() {
+        var config = ToolbarConfig.fromDefaults()
+        config.menus["tableHeader"] = true
+        config.menus["tableBorder"] = true
+        let found = commands(in: AppDelegate().buildFormatMenu(from: config))
+        #expect(found.contains("MU.addRow(\"BEFORE\")"), "the table menu is still built")
+        #expect(!found.contains("MU.addHeader()"))
+        #expect(!found.contains { $0.hasPrefix("MU.borderTable(") })
+    }
+}

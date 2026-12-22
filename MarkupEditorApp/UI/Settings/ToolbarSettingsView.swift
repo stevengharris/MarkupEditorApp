@@ -97,8 +97,6 @@ struct ToolbarSettingsView: View {
                     Toggle("Link", isOn: insertBar("link"))
                     Toggle("Image", isOn: insertBar("image"))
                     Toggle("Table", isOn: insertBar("tableMenu"))
-                    Toggle("Header", isOn: menus("tableHeader")).padding(.leading)
-                    Toggle("Border", isOn: menus("tableBorder")).padding(.leading)
                     Toggle("Horizontal Rule", isOn: insertBar("hRule"))
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
