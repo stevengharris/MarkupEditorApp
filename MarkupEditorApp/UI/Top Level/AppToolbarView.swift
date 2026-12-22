@@ -12,12 +12,10 @@ import MarkupEditorAppLib
 
 struct AppToolbarView: ToolbarContent {
 
-    typealias ToggledState = AppConfig.ToggledState
-
     @Binding var url: URL?
     @Binding var toolbarConfigJSON: String
-    @Binding var markupConfiguration: MarkupWKWebViewConfiguration
     @ObservedObject var infoHide: SideHolder
+    let toggleToolbar: () -> Void
     @Environment(EditLog.self) private var editLog
     @AppStorage(InfoType.storageKey) private var infoType: InfoType = .plugins
     
@@ -56,30 +54,17 @@ struct AppToolbarView: ToolbarContent {
             if AppConfig.shared.isToggled() {
                 // The button will only appear if the behavior is set to toggled. The behavior
                 // can change from the ToolbarSettingsView; AppConfig's Observable tracking updates this view automatically.
-                Button(action: {
-                    let newVisible = AppConfig.shared.isHidden()
-                    AppConfig.update { config in
-                        config.toggledState = newVisible ? ToggledState.visible.rawValue : ToggledState.hidden.rawValue
-                    }
-                    // Reset toolbarConfig inside of markupConfiguration so it displays properly initially
-                    var toolbarConfig = markupConfiguration.toolbarConfig
-                    toolbarConfig?.visibility["toolbar"] = newVisible
-                    markupConfiguration.toolbarConfig = toolbarConfig
-                    // Then save it, which triggers the .onChange(of: toolbarConfigJSON) in MarkupDocumentView
-                    if let toolbarConfig, let json = toolbarConfig.asJSON(), json != toolbarConfigJSON {
-                        toolbarConfigJSON = json
-                    } else {
-                        assertionFailure("ToolbarConfig encoding failed unexpectedly")
-                    }
-                }) {
+                Button(action: toggleToolbar) {
                     Image(systemName: "inset.filled.topthird.rectangle")
                 }
+                .help("Toggle Toolbar")
             }
             Button(action: toggleSidebar) {
                 Image(systemName: "sidebar.right")
                     .overlay(alignment: .topTrailing) { unreadIndicator }
             }
             .accessibilityLabel(sidebarLabel)
+            .help(sidebarLabel)
         }
     }
 
@@ -123,7 +108,7 @@ struct AppToolbarView: ToolbarContent {
         switch editLog.unreadLevel {
         case .warning: "Show Log, unread warnings"
         case .error: "Show Log, unread errors"
-        case .info, nil: "Toggle Sidebar"
+        case .info, nil: "Toggle Right Side Panel"
         }
     }
 }

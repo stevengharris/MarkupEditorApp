@@ -18,6 +18,8 @@ extension Notification.Name {
     static let keymapDidChange = Notification.Name("keymapDidChange")
     static let menuSaveAsDocument = Notification.Name("menuSaveAsDocument")
     static let menuToggleSource = Notification.Name("menuToggleSource")
+    static let menuToggleToolbar = Notification.Name("menuToggleToolbar")
+    static let menuToggleSidePanel = Notification.Name("menuToggleSidePanel")
     /// Posted with the URL of a document to open after the usual check for unsaved changes.
     static let openDocumentURL = Notification.Name("openDocumentURL")
     static let menuShowAbout = Notification.Name("menuShowAbout")

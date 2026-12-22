@@ -207,7 +207,7 @@ struct MarkupDocumentView: View {
         .task {
             let names: [Notification.Name] = [
                 .menuNewDocument, .menuNewFromTemplate, .menuSaveAsTemplate, .menuOpenDocument, .menuSaveDocument,
-                .menuSaveAsDocument, .menuToggleSource, .menuShowSettings,
+                .menuSaveAsDocument, .menuToggleSource, .menuToggleToolbar, .menuToggleSidePanel, .menuShowSettings,
                 .menuOpenRecentDocument, .openDocumentURL, .menuExport, .menuRunShortcut, .menuShowAbout, .showReleaseNotes,
                 .menuQuitApplication, NSWindow.willCloseNotification,
             ]
@@ -329,8 +329,8 @@ struct MarkupDocumentView: View {
             AppToolbarView(
                 url: $doc.url,
                 toolbarConfigJSON: $toolbarConfigJSON,
-                markupConfiguration: $markupConfiguration,
-                infoHide: infoHide
+                infoHide: infoHide,
+                toggleToolbar: toggleToolbar
             )
         }
     }
@@ -370,6 +370,24 @@ struct MarkupDocumentView: View {
     }
     
     //MARK: Config
+
+    /// Show or hide the editor toolbar, as the toolbar button and the View menu do.
+    private func toggleToolbar() {
+        let newVisible = AppConfig.shared.isHidden()
+        AppConfig.update { config in
+            config.toggledState = newVisible ? AppConfig.ToggledState.visible.rawValue : AppConfig.ToggledState.hidden.rawValue
+        }
+        // Reset toolbarConfig inside of markupConfiguration so it displays properly initially
+        var toolbarConfig = markupConfiguration.toolbarConfig
+        toolbarConfig?.visibility["toolbar"] = newVisible
+        markupConfiguration.toolbarConfig = toolbarConfig
+        // Then save it, which triggers the .onChange(of: toolbarConfigJSON)
+        if let toolbarConfig, let json = toolbarConfig.asJSON(), json != toolbarConfigJSON {
+            toolbarConfigJSON = json
+        } else {
+            assertionFailure("ToolbarConfig encoding failed unexpectedly")
+        }
+    }
     
     /// Load the markupConfiguration with the configuration data from the JSON for each type of config.
     private func applyStoredConfigOverrides() {
@@ -440,6 +458,10 @@ struct MarkupDocumentView: View {
             await handleSaveAs()
         case .menuToggleSource:
             await handleToggleSource()
+        case .menuToggleToolbar:
+            toggleToolbar()
+        case .menuToggleSidePanel:
+            withAnimation { infoHide.toggle() }
         case .menuShowSettings:
             openSettings()
         case .menuShowAbout:

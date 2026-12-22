@@ -255,6 +255,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NotificationCenter.default.post(name: .menuToggleSource, object: nil)
     }
 
+    @objc private func toggleToolbar(_ sender: Any?) {
+        NotificationCenter.default.post(name: .menuToggleToolbar, object: nil)
+    }
+
+    @objc private func toggleSidePanel(_ sender: Any?) {
+        NotificationCenter.default.post(name: .menuToggleSidePanel, object: nil)
+    }
+
     @objc private func showSettings(_ sender: Any?) {
         NotificationCenter.default.post(name: .menuShowSettings, object: nil)
     }
@@ -511,6 +519,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         toggleFullScreen.keyEquivalentModifierMask = [.command, .control]
         viewMenu.addItem(toggleFullScreen)
         viewMenu.addItem(.separator())
+        viewMenu.addItem(buildToggleToolbarItem())
+        viewMenu.addItem(buildToggleSidePanelItem())
+        viewMenu.addItem(.separator())
         viewMenu.addItem(buildToggleSourceItem())
         viewMenuItem.submenu = viewMenu
 
@@ -566,6 +577,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let item = NSMenuItem(title: "Run Shortcut", action: nil, keyEquivalent: "")
         item.image = NSImage(systemSymbolName: "bolt", accessibilityDescription: "Run Shortcut")
         item.submenu = submenu
+        return item
+    }
+
+    func buildToggleToolbarItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Toggle Toolbar", action: #selector(toggleToolbar(_:)), keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "inset.filled.topthird.rectangle", accessibilityDescription: "Toggle Toolbar")
+        item.target = self
+        return item
+    }
+
+    func buildToggleSidePanelItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Toggle Right Side Panel", action: #selector(toggleSidePanel(_:)), keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "sidebar.right", accessibilityDescription: "Toggle Right Side Panel")
+        item.target = self
         return item
     }
 
@@ -729,6 +754,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case #selector(saveAsTemplate(_:)):
             // Only a Markdown document can be a template.
             return !(AppControl.shared.document?.isHTMLish ?? false)
+        case #selector(toggleToolbar(_:)):
+            // The toolbar button only exists when the toolbar is toggleable.
+            return AppConfig.shared.isToggled()
         case #selector(tableCreateSubmenu(_:)):
             // A table cannot be created inside a table, and the source view has no editor to create one in.
             let selection = MarkupEditor.selectionState

@@ -8,7 +8,7 @@ description: What you will find in the right side panel.
 
 # Side Panel Overview
 
-Open the side panel using the button in the app toolbar. It opens on the area you last used, unless a log warning or error is unread; then it opens on the *Log* area.
+Open the side panel using the button in the app toolbar. It opens on the area you last used, unless a log warning or error is unread; then it opens on the *Log* area. *View>Toggle Right Side Panel* shows or hides the panel without switching areas.
 
 ## Log
 
