@@ -39,6 +39,33 @@ extension MarkupWKWebView {
         await runBlockFunction("MU.tightenHtml(\(Self.jsLiteral(html)))", name: "tightenHtml")
     }
 
+    /// `html` with the HTML-preamble block written as the HTML it holds, or `nil` when the call failed.
+    public func exposePreamble(_ html: String) async -> String? {
+        await runBlockFunction("MU.exposePreamble(\(Self.jsLiteral(html)))", name: "exposePreamble")
+    }
+
+    /// `html` with each code block that an installed codeview plugin can draw, such as a Mermaid diagram or an
+    /// equation, replaced by its image, or `nil` when the call failed. Other code blocks are left alone.
+    public func embedDiagrams(_ html: String) async -> String? {
+        do {
+            return try await callAsyncJavaScript(
+                """
+                const MU = document.getElementById('markupeditor')?.MU
+                if (!MU) return null
+                return await MU.embedDiagrams(html)
+                """,
+                arguments: ["html": html], contentWorld: .page) as? String
+        } catch {
+            Logger.webview.error("Error embedding diagrams: \((error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    /// The editor's stylesheets as css for a standalone page, or `nil` when the call failed.
+    public func pageCss() async -> String? {
+        await runBlockFunction("MU.pageCss()", name: "pageCss")
+    }
+
     /// Turn Check Spelling While Typing on or off to match `enabled`. WebKit exposes only a toggle and keeps the
     /// state in this default, so the toggle is sent only when the state differs.
     public func applyContinuousSpellChecking(_ enabled: Bool) {

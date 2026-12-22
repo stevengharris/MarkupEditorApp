@@ -12,7 +12,7 @@ MarkupEditor's packaged install includes the `markup` Command Line Interface (CL
 
 ```
 USAGE: markup [--version] [<file>]
-       markup export --format <html|pdf|exporter> [--images <link|embed>] [--output <path>] [--force] <file>
+       markup export --format <html|pdf|exporter> [--images <link|embed>] [--styled] [--output <path>] [--force] <file>
        markup orphans [--delete] <file> [<image> ...]       
        markup mcp [--socket <path>]
 
@@ -59,11 +59,12 @@ will do the trick. Similarly, double-clicking on a `.md` file in Finder will do 
  You can invoke any of the exporters you have installed in MarkupEditor directly from the command line.
 
 ```
-markup export --format <html|pdf|exporter> [--images <link|embed>] [--output <path>] [--force] <file>    
+markup export --format <html|pdf|exporter> [--images <link|embed>] [--styled] [--output <path>] [--force] <file>    
 ```
 
 * **format** specifies the output type to be produced. HTML and PDF are always available, but you can specify the name of any of the exporters you have installed in MarkupEditor.
 * **images** applies to HTML output. With the default, `link`, local images stay relative links to the image files, so those files must be kept alongside the exported file, as MarkupEditor itself expects images to sit beside the Markdown document. With `embed`, the image data is inlined as data URIs, so the exported file stands alone. Only images in the Markdown file's folder or below it are embedded; any others are skipped with a warning. PDF and exporter output always embed images, whatever this option says.
+* **styled** applies to HTML output. By default, HTML is only the document body. With `--styled`, it is a complete page that carries the editor's styles, so it looks in a browser as the document does in MarkupEditor. Combine it with `--images embed` for a file that stands alone.
 * **output** lets you place the exported content into a specific file. A value of `-` goes to `stdout`.
 * **force** causes output to overwrite an existing file; otherwise `markup` reports a failure if the output file exists.
 

@@ -14,6 +14,7 @@ struct HeadlessExportTests {
 
     @Test func modeIsReadAfterTheFlag() {
         #expect(HeadlessExport.mode(from: ["MarkupEditor", "--headless-export", "html"]) == .html)
+        #expect(HeadlessExport.mode(from: ["MarkupEditor", "--headless-export", "styled-html"]) == .styledHtml)
         #expect(HeadlessExport.mode(from: ["MarkupEditor", "--headless-export", "pdf"]) == .pdf)
         #expect(HeadlessExport.mode(from: ["MarkupEditor", "--headless-export", "list"]) == .list)
     }

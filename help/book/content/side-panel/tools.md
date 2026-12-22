@@ -82,9 +82,9 @@ What if you want to script using the Markdown or the exported form of the docume
 Refer to the Command Line Interface for more details. But, to give you a flavor, the HTML contents can be echoed to a file (`$file`) using:
 
 ```bash
-markup export --format html --images embed --output "$file" "$1" 2>&1
+markup export --format html --styled --images embed --output "$file" "$1" 2>&1
 ```
 
-Here the `--images` option transforms any local image references in the Markdown into HTML data elements so that they show up in HTML output without moving the files around.
+Here the `--styled` option makes the HTML a complete page that looks in a browser as the document does in MarkupEditor, and the `--images` option transforms any local image references in the Markdown into HTML data elements so that they show up in HTML output without moving the files around.
 
 [Read more](../cli/overview.md) about the other handy features available in the CLI.

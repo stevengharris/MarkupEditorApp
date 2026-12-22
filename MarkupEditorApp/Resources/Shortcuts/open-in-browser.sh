@@ -16,7 +16,7 @@ if [ -z "$1" ]; then
 else
   file="$1"
   page="$(mktemp -d)/$(basename "${file%.*}").html"
-  markup export --format html --images embed --output "$page" "$file" 2>&1
+  markup export --format html --styled --images embed --output "$page" "$file" 2>&1
   code=$?
   if [ $code -eq 0 ]; then
     echo "Exported to $page"

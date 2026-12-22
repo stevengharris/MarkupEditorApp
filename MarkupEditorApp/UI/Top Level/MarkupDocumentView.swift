@@ -1261,9 +1261,12 @@ struct MarkupDocumentView: View {
         }
         // The HTML export links local images unless the user asks to embed them, which the panel offers
         // only when the document has some.
-        let localImages = ExporterManager.builtIn(plugin) == .html ? await webView.getLocalImages() : []
+        let builtIn = ExporterManager.builtIn(plugin)
+        let localImages = builtIn == .html || builtIn == .htmlPage ? await webView.getLocalImages() : []
         let panel = NSSavePanel()
         let embedImages = NSButton(checkboxWithTitle: "Embed local images", target: nil, action: nil)
+        // A page is opened from wherever it is saved, so it starts with its images embedded.
+        embedImages.state = builtIn == .htmlPage ? .on : .off
         if !localImages.isEmpty { panel.accessoryView = Self.embedImagesAccessory(embedImages) }
         let baseName = document.url?.deletingPathExtension().lastPathComponent ?? "Untitled"
         panel.nameFieldStringValue = ext.isEmpty ? baseName : "\(baseName).\(ext)"
@@ -1275,16 +1278,22 @@ struct MarkupDocumentView: View {
             // filename -- ExporterManager.add always sets one, so a user-installed plugin
             // literally named "PDF" still routes through the generic path below rather than
             // being shadowed by this special case.
-            switch ExporterManager.builtIn(plugin) {
+            switch builtIn {
             case .pdf:
                 let data = try await webView.exportPDF()
                 try data.write(to: url)
                 editLog.info("PDF exported to: \(url.path)", category: "Export")
-            case .html:
+            case .html, .htmlPage:
                 guard let editorHtml = await webView.getHtml() else { throw MarkupDocumentError.noHTMLSource }
-                let html = await webView.tightenHtml(editorHtml) ?? editorHtml
-                try document.exportHtml(html: html, to: url, srcs: localImages, baseUrl: webView.baseUrl, embedImages: embedImages.state == .on)
-                editLog.info("HTML exported to: \(url.path)", category: "Export")
+                var html = await webView.tightenHtml(editorHtml) ?? editorHtml
+                if builtIn == .htmlPage {
+                    html = await webView.exposePreamble(html) ?? html
+                    html = await webView.embedDiagrams(html) ?? html
+                }
+                let css = builtIn == .htmlPage ? await webView.pageCss() : nil
+                if builtIn == .htmlPage, css == nil { throw MarkupDocumentError.noEditorStyles }
+                try document.exportHtml(html: html, to: url, srcs: localImages, baseUrl: webView.baseUrl, embedImages: embedImages.state == .on, css: css)
+                editLog.info("\(plugin.name) exported to: \(url.path)", category: "Export")
             case nil:
                 let exportStart = Date()
                 let (outputData, warnings) = try await MarkupConverter.runExporterDecoded(webView, name: plugin.name)

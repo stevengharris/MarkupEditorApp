@@ -13,6 +13,7 @@ struct HeadlessConverter {
     struct HTMLReply: Decodable {
         let html: String
         let srcs: [String]
+        let css: String?
     }
 
     let executable: URL
@@ -34,8 +35,8 @@ struct HeadlessConverter {
         self.executable = executable
     }
 
-    func html(fromMarkdown markdown: Data) throws -> HTMLReply {
-        try JSONDecoder().decode(HTMLReply.self, from: convert(markdown, arguments: ["html"]))
+    func html(fromMarkdown markdown: Data, styled: Bool = false) throws -> HTMLReply {
+        try JSONDecoder().decode(HTMLReply.self, from: convert(markdown, arguments: [styled ? "styled-html" : "html"]))
     }
 
     private static let timeout: TimeInterval = 120
