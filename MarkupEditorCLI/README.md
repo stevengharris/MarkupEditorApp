@@ -61,27 +61,6 @@ markup orphans --delete notes.md old.png
 
 The first form lists the images in the folder of `notes.md` that no Markdown file in that folder references, one path per line, using the image sources the editor reports for each file. Subfolders are not searched, and a link to an image (`[text](image.png)`) does not count as a reference. `--delete` moves the images named after the file, or given on standard input one per line, to the Trash. A named file that is not in the list is left alone.
 
-### Finding the open document
-
-Print the path of the saved file MarkupEditor has open:
-
-```bash
-markup current
-markup current --saved
-```
-
-Standard output is only the path, so `$(markup current)` is safe in a script, such as a Shortcuts Run Shell Script step that was started without an input file. Messages go to standard error. The app must be running, but Assistants does not need to be on: the app keeps a small file in its container up to date, and the command reads it.
-
-| Exit code | Meaning |
-| --- | --- |
-| 0 | The path was printed. |
-| 2 | MarkupEditor is not running, or its state file could not be read. |
-| 3 | The open document has not been saved yet, so it has no path. |
-| 4 | The document has unsaved changes and `--saved` was given. |
-| 5 | macOS refused access to the app's data. The first time Shortcuts runs `markup current`, macOS asks whether Shortcuts may access data from other apps; choose Allow, or allow it later in System Settings > Privacy & Security. |
-
-Without `--saved`, a document with unsaved changes still prints its path, with a warning on standard error: the file on disk is older than what the editor shows.
-
 ### Running the MCP server
 
 The CLI can run a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets an assistant such as Claude read and edit the document open in MarkupEditor.
