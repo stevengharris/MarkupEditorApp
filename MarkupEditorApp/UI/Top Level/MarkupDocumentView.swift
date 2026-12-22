@@ -83,6 +83,8 @@ struct MarkupDocumentView: View {
     // Set right before handleSave writes the file, so the event that write triggers isn't
     // mistaken for an external change.
     @State private var ignoreNextExternalFileChange: Bool = false
+    /// Set once the user agrees to overwrite the template this document was opened from, so later saves do not ask again.
+    @State private var overwriteConfirmed = false
 
     @State private var infoHide = MarkupDocumentView.makeInfoHide()
     let docFraction = FractionHolder.usingUserDefaults(0.75, key: "docFraction")
@@ -897,6 +899,7 @@ struct MarkupDocumentView: View {
         // any of those replace the document out from under a pending selection-restore
         // target, which would otherwise land on unrelated content once consumed.
         clearPendingSelectionRestoreState()
+        overwriteConfirmed = false
         guard let docType = DocumentType.for(url: url) else {
             let supported = DocumentType.exts().joined(separator: ", ")
             let alert = NSAlert()
@@ -1110,6 +1113,14 @@ struct MarkupDocumentView: View {
             document.url = oldURL
             return
         }
+        // Only a plain Save writes over the template; Save As names another file.
+        if newURL == nil, !overwriteConfirmed, MarkupDocument.isAppOwned(url) {
+            guard await confirmTemplateOverwrite() else {
+                document.url = oldURL
+                return
+            }
+            overwriteConfirmed = true
+        }
         let contents = await getCurrentContents()
         //TODO: Fix to get local images from the proper source
         let srcs = await webView.getLocalImages()
@@ -1130,7 +1141,7 @@ struct MarkupDocumentView: View {
                 try document.saveMd(markdown: markdown, to: url, srcs: srcs, baseUrl: baseUrl)
             }
             track(url: url)
-            // Lets the Templates section of the Tools tab recheck whether a built-in still matches the one that ships.
+            // Lets the Templates section of the Tools tab show the changed template.
             if MarkupDocument.isAppOwned(url) { NotificationCenter.default.post(name: .templatesDidChange, object: nil) }
             // While the source view shows, the selected web view is the one that was replaced; the editor
             // that comes back rebases from markupDidLoad.
@@ -1145,6 +1156,21 @@ struct MarkupDocumentView: View {
         }
     }
     
+    /// Asks before a save replaces a template, as a sheet on the document window. Returns true to overwrite.
+    private func confirmTemplateOverwrite() async -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Overwrite template?"
+        alert.informativeText = "Saving replaces this template for every new document made from it. To keep the original, Cancel, then use File > Save as Template\u{2026} to add your changes as a new template."
+        alert.alertStyle = .warning
+        // The trailing button is added first. Neither button is the default, so Return does not overwrite.
+        let overwrite = alert.addButton(withTitle: "Overwrite")
+        overwrite.hasDestructiveAction = true
+        overwrite.keyEquivalent = ""
+        alert.addButton(withTitle: "Cancel")
+        guard let window = MarkupEditor.selectedWebView?.window else { return alert.runModal() == .alertFirstButtonReturn }
+        return await alert.beginSheetModal(for: window) == .alertFirstButtonReturn
+    }
+
     /// Starts access to the folder `url` is saved into when local images must be copied beside it. The save
     /// panel grants only the file, so a folder with no stored bookmark is requested first. Returns the
     /// scoped folder for the caller to stop accessing, or nil when nothing needs copying or access was
