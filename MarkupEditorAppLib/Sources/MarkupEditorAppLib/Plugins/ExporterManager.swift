@@ -28,13 +28,24 @@ public enum ExporterManager {
     /// Exporters the app implements itself, so they have no file and are not registered with the
     /// editor. They always lead the exporters list, in this order.
     public enum BuiltIn: String, CaseIterable {
-        case html = "HTML"
+        case htmlPage = "HTML Page"
+        case html = "HTML Raw"
         case pdf = "PDF"
 
+        public var ext: String {
+            switch self {
+            case .htmlPage, .html: "html"
+            case .pdf: "pdf"
+            }
+        }
+
         public var plugin: Plugin {
-            Plugin(name: rawValue, type: "exporter", ext: rawValue.lowercased())
+            Plugin(name: rawValue, type: "exporter", ext: ext)
         }
     }
+
+    /// The name the HTML built-in exporter had before there were two, which a saved list can still carry.
+    private static let legacyHtmlName = "HTML"
 
     /// The built-in exporter `plugin` stands for, or nil for one installed from a file, which
     /// takes precedence even when it shares a built-in's name.
@@ -44,9 +55,10 @@ public enum ExporterManager {
     }
 
     /// Returns `exporters` with the built-in exporters first, followed by the rest in their
-    /// existing order. Idempotent, and restores a list saved before a built-in existed.
+    /// existing order. Idempotent, and restores a list saved before a built-in existed or under an earlier name.
     public static func ensureBuiltIns(_ exporters: [Plugin]) -> [Plugin] {
-        let ensured = BuiltIn.allCases.map(\.plugin) + exporters.filter { builtIn($0) == nil }
+        let rest = exporters.filter { builtIn($0) == nil && !($0.filename == nil && $0.name == legacyHtmlName) }
+        let ensured = BuiltIn.allCases.map(\.plugin) + rest
         if ensured != exporters { logger.info("Updated built-in exporters") }
         return ensured
     }

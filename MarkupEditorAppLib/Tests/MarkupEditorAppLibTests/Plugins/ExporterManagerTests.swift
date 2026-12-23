@@ -10,6 +10,7 @@ import MarkupEditor
 
 // Computed: Plugin is not Sendable, so a global constant of it is rejected under strict concurrency.
 private var html: Plugin { ExporterManager.BuiltIn.html.plugin }
+private var htmlPage: Plugin { ExporterManager.BuiltIn.htmlPage.plugin }
 private var pdf: Plugin { ExporterManager.BuiltIn.pdf.plugin }
 private var docx: Plugin { ExporterManager.docx }
 private var epub: Plugin { Plugin(name: "EPUB", type: "exporter", filename: "exporter-epub.js", ext: "epub") }
@@ -17,7 +18,7 @@ private var epub: Plugin { Plugin(name: "EPUB", type: "exporter", filename: "exp
 struct ExporterManagerTests {
 
     @Test func builtInsLeadInOrderHtmlThenPdf() {
-        #expect(ExporterManager.ensureBuiltIns([]) == [html, pdf])
+        #expect(ExporterManager.ensureBuiltIns([]) == [htmlPage, html, pdf])
     }
 
     @Test func builtInsHaveNoFileAndTheirExtension() {
@@ -26,12 +27,23 @@ struct ExporterManagerTests {
     }
 
     @Test func listSavedBeforeHtmlExistedGainsItAheadOfPdf() {
-        #expect(ExporterManager.ensureBuiltIns([pdf, docx]) == [html, pdf, docx])
+        #expect(ExporterManager.ensureBuiltIns([pdf, docx]) == [htmlPage, html, pdf, docx])
     }
 
     @Test func installedExportersKeepTheirOrderAfterTheBuiltIns() {
-        #expect(ExporterManager.ensureBuiltIns([epub, docx]) == [html, pdf, epub, docx])
-        #expect(ExporterManager.ensureBuiltIns([docx, pdf, epub, html]) == [html, pdf, docx, epub])
+        #expect(ExporterManager.ensureBuiltIns([epub, docx]) == [htmlPage, html, pdf, epub, docx])
+        #expect(ExporterManager.ensureBuiltIns([docx, pdf, epub, html]) == [htmlPage, html, pdf, docx, epub])
+    }
+
+    @Test func aListSavedWithTheOldHtmlExporterGetsTheTwoNewOnes() {
+        let legacy = Plugin(name: "HTML", type: "exporter", ext: "html")
+        #expect(ExporterManager.ensureBuiltIns([legacy, pdf, docx]) == [htmlPage, html, pdf, docx])
+    }
+
+    @Test func bothHtmlExportersWriteAnHtmlFile() {
+        #expect(htmlPage.ext == "html")
+        #expect(html.ext == "html")
+        #expect(ExporterManager.builtIn(htmlPage) == .htmlPage)
     }
 
     @Test func ensuringBuiltInsIsIdempotent() {
@@ -47,11 +59,11 @@ struct ExporterManagerTests {
     }
 
     @Test func menuHasNoSeparatorWhenOnlyBuiltInsExist() {
-        #expect(ExporterManager.menuLayout(for: [html, pdf]) == [html, pdf])
+        #expect(ExporterManager.menuLayout(for: [htmlPage, html, pdf]) == [htmlPage, html, pdf])
     }
 
     @Test func menuSeparatesTheBuiltInsFromInstalledExporters() {
-        #expect(ExporterManager.menuLayout(for: [html, pdf, docx]) == [html, pdf, nil, docx])
-        #expect(ExporterManager.menuLayout(for: [html, pdf, docx, epub]) == [html, pdf, nil, docx, epub])
+        #expect(ExporterManager.menuLayout(for: [htmlPage, html, pdf, docx]) == [htmlPage, html, pdf, nil, docx])
+        #expect(ExporterManager.menuLayout(for: [htmlPage, html, pdf, docx, epub]) == [htmlPage, html, pdf, nil, docx, epub])
     }
 }

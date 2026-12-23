@@ -15,6 +15,7 @@ enum MarkupDocumentError: Error, Equatable {
     case missingImage(String)
     case noWebViewAvailable
     case noHTMLSource
+    case noEditorStyles
     case noMarkdownSource
     case parentSecurityScope(String)
     case pluginProducedEmptyResult(name: String, reason: String)
@@ -37,6 +38,7 @@ extension MarkupDocumentError: LocalizedError {
         case .missingImage(let src):            return "Missing image asset: \(src)"
         case .noWebViewAvailable:               return "No web view is available."
         case .noHTMLSource:                     return "No HTML source is available."
+        case .noEditorStyles:                   return "The editor's styles are not available."
         case .noMarkdownSource:                 return "No Markdown source is available."
         case .parentSecurityScope(let path):    return "Could not access parent directory: \(path)"
         case .pluginProducedEmptyResult(let name, let reason):

@@ -134,8 +134,13 @@ final class MCPServerTests: Sendable {
     }
 
     @Test func notificationsGetNoReply() async throws {
-        let out = await run(server(), script: [Self.initialize(), Self.initialized])
-        #expect(out.count == 1)
+        let ping = #"{"jsonrpc":"2.0","id":3,"method":"ping"}"#
+        let out = await runAwaiting(server(), script: [Self.initialize(), Self.initialized, ping]) { received in
+            await received.wait(for: #""id":1"#, timeout: .seconds(5))
+            await received.wait(for: #""id":3"#, timeout: .seconds(5))
+        }
+        // Replies can arrive in either order; only the two requests are answered.
+        #expect(out.count == 2)
     }
 
     @Test func pingAnswersWithAnEmptyResult() async throws {

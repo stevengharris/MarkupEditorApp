@@ -173,9 +173,12 @@ internal import UniformTypeIdentifiers
     /// they are, unless `embedImages`, which writes a single self-contained file: each is embedded as a
     /// `data:` URI, since the save panel grants access to `url` only, not its folder. An image that
     /// cannot be read, or that resolves outside `baseUrl`, keeps its original relative reference.
-    func exportHtml(html: String, to url: URL, srcs: [String], baseUrl: URL, embedImages: Bool = false) throws {
+    /// With `css`, the body is written inside a complete page that embeds it.
+    func exportHtml(html: String, to url: URL, srcs: [String], baseUrl: URL, embedImages: Bool = false, css: String? = nil) throws {
         let body = extractMetadataBlock(from: html).body
-        let result = embedImages ? ImageEmbedder.embedding(srcs, in: body, baseURL: baseUrl) : body
+        let withImages = embedImages ? ImageEmbedder.embedding(srcs, in: body, baseURL: baseUrl) : body
+        let title = url.deletingPathExtension().lastPathComponent
+        let result = css.map { StyledPage.make(body: withImages, css: $0, title: title) } ?? withImages
         try result.write(to: url, atomically: true, encoding: .utf8)
     }
     

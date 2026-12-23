@@ -18,7 +18,7 @@ import MarkupEditorMCP
         commandName: "markup",
         usage: """
             markup [--version] [<file>]
-            markup export --format <html|pdf|exporter> [--images <link|embed>] [--output <path>] [--force] <file>
+            markup export --format <html|pdf|exporter> [--images <link|embed>] [--styled] [--output <path>] [--force] <file>
             markup orphans [--delete] <file> [<image> ...]
             markup mcp [--socket <path>]
             """,

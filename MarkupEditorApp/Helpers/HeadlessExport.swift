@@ -22,6 +22,8 @@ final class HeadlessExport: MarkupDelegate {
 
     enum Mode: Equatable {
         case html
+        /// Like `html`, with the editor's stylesheets in the reply for a standalone page.
+        case styledHtml
         case pdf
         case list
         case plugin(String)
@@ -34,6 +36,7 @@ final class HeadlessExport: MarkupDelegate {
         guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
         switch arguments[index + 1] {
         case "html": return .html
+        case "styled-html": return .styledHtml
         case "pdf": return .pdf
         case "list": return .list
         case "plugin":
@@ -83,19 +86,27 @@ final class HeadlessExport: MarkupDelegate {
                 for warning in result.warnings { Self.report("warning: \(warning)") }
                 try Self.write(result.data)
                 return 0
-            case .html, .pdf:
+            case .html, .styledHtml, .pdf:
                 break
             }
-            let webView = try await makeWebView()
+            let cacheId = mode == .styledHtml ? "headless-\(UUID().uuidString)" : nil
+            let codeViewFiles = try cacheId.map { try Self.copyCodeViews(into: $0) } ?? []
+            defer { if let cacheId { try? FileManager.default.removeItem(at: Self.cacheFolder(cacheId)) } }
+            let webView = try await makeWebView(id: cacheId, pluginFiles: codeViewFiles)
             switch mode {
             case .list, .plugin:
                 break
-            case .html:
+            case .html, .styledHtml:
                 let converted = try await MarkupConverter.importMarkdownDecoded(webView, content: input)
                 for warning in converted.warnings { Self.report("warning: \(warning)") }
                 try await load(converted.result, in: webView)
-                let html = await webView.tightenHtml(converted.result) ?? converted.result
-                let reply = Reply(html: html, srcs: await webView.getLocalImages())
+                var html = await webView.tightenHtml(converted.result) ?? converted.result
+                if mode == .styledHtml {
+                    html = await webView.exposePreamble(html) ?? html
+                    html = await webView.embedDiagrams(html) ?? html
+                }
+                let css = mode == .styledHtml ? await webView.pageCss() : nil
+                let reply = Reply(html: html, srcs: await webView.getLocalImages(), css: css)
                 try Self.write(try JSONEncoder().encode(reply))
             case .pdf:
                 try await showInWindow(webView)
@@ -113,6 +124,8 @@ final class HeadlessExport: MarkupDelegate {
     struct Reply: Codable {
         let html: String
         let srcs: [String]
+        /// The editor's stylesheets, present only for `styledHtml`.
+        let css: String?
     }
 
     /// Runs the installed exporter on `html`. A web view loads plugin files from its own cache folder, so the
@@ -130,6 +143,25 @@ final class HeadlessExport: MarkupDelegate {
         let webView = try await makeWebView(id: id, pluginFiles: [exporter.filename])
         try await load(html, in: webView)
         return try await MarkupConverter.runExporterDecoded(webView, name: exporter.name)
+    }
+
+    private static func cacheFolder(_ id: String) -> URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(id)
+    }
+
+    /// Copies the installed codeview plugins into the cache folder named `id`, where the web view looks for plugin
+    /// files, and returns their file names, so a diagram or equation can be drawn.
+    private static func copyCodeViews(into id: String) throws -> [String] {
+        let folder = cacheFolder(id)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var copied: [String] = []
+        for filename in AppConfig.shared.codeViews.compactMap(\.filename) {
+            let source = CodeViewManager.defaultDir.appendingPathComponent(filename)
+            guard FileManager.default.fileExists(atPath: source.path(percentEncoded: false)) else { continue }
+            try FileManager.default.copyItem(at: source, to: folder.appendingPathComponent(filename))
+            copied.append(filename)
+        }
+        return copied
     }
 
     private func makeWebView(id: String? = nil, pluginFiles: [String] = []) async throws -> MarkupWKWebView {

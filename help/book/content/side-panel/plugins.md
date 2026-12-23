@@ -13,7 +13,7 @@ Extensibility, from a technical perspective, is: the ability to add functionalit
 * **Exporters** - Export the Markdown source into a different form.
 * **Codeviews** - Render a `code block` in the document based on its contents and the type of code block it is identified as.
 
-> **Note**: MarkupEditor has a native capability to export HTML and PDF, but support for other formats, like DocX and EPUB, is delivered as plugins.
+> **Note**: MarkupEditor has a native capability to export HTML (as a styled page or as the raw body) and PDF, but support for other formats, like DocX and EPUB, is delivered as plugins.
 
 The exporters you have installed show up in the `File>Export` menu. Codeviews are used whenever you put a code block in your document that is identified by the name of the codeview plugin. MarkupEditor provides access to a catalog of plugins, including ones to display [Mermaid](https://mermaid.js.org/) and [GeoJSON](https://geojson.io/) diagrams and a Math plugin that renders equations, all from code blocks. For example, this Mermaid code block:
 
@@ -35,6 +35,15 @@ when you have the Mermaid plugin installed. With the Math plugin installed, this
 renders as:
 
 > <img src="F987DAA3-7DD3-4D91-A99C-06B2B4DD32DD.png" width="227" height="39">
+
+## Exporting HTML
+
+MarkupEditor exports HTML in two forms, both in the `File>Export` menu:
+
+* **HTML Page** is a complete page that looks in a browser the way the document looks in MarkupEditor, with the editor's styles built in. Open it in any browser, send it to someone, or put it on a web server. HTML at the start of the document is written as HTML instead of as a code block, and each Mermaid diagram or equation is drawn as an image when the plugin for it is installed. Other code blocks, including GeoJSON maps, stay as code. The save panel's *Embed local images* checkbox starts checked, so the page stands alone wherever you save it.
+* **HTML Raw** is only the document body, with no styles and no `<html>` wrapper, so it suits pasting into another page or processing with other tools. Code blocks, including Mermaid and Math, stay as code blocks. *Embed local images* starts unchecked, so images stay links to the image files, which must then stay where the HTML can find them.
+
+The `markup export` command offers the same choice. `markup export --format html` writes the raw form, and adding `--styled` writes the page. See the [Command Line Interface](../cli/overview.md) for the details.
 
 ## Managing Plugins
 

@@ -11,6 +11,9 @@ import { getMarkdown, exportMarkdown, importMarkdown } from "./markdown.js"
 import { tightenHtml } from "./tight-lists.js"
 import { ensureInstalled as ensureTaskLists, setTaskListsEnabled } from "./task-list.js"
 import { ensureInstalled as ensureCodeCorrection } from "./code-correction.js"
+import { pageCss } from "./page-css.js"
+import { embedPageDiagrams } from "./page-diagrams.js"
+import { exposePreamble } from "./preamble-html.js"
 import { rebaseSource } from "./source-map.js"
 import { makeInsertTableWithHeader } from "./tables.js"
 import { getSelectionBlockIndex, selectBlockIndex, blockIndexAtOffset, offsetForBlockIndex } from "./blocks.js"
@@ -57,6 +60,10 @@ MU.preventCodeCorrection = () => {
   if (view) ensureCodeCorrection(view)
 }
 MU.tightenHtml = tightenHtml
+MU.pageCss = pageCss
+MU.exposePreamble = exposePreamble
+// Each diagram or equation code block becomes the image its installed codeview plugin renders; others stay code.
+MU.embedDiagrams = html => embedPageDiagrams(html)
 MU.rebaseSource = rebaseSource
 MU.getSelectionBlockIndex = getSelectionBlockIndex
 MU.selectBlockIndex = selectBlockIndex
