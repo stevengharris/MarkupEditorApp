@@ -92,6 +92,37 @@ import MarkupEditorAppLib
 
 // The Edit > Suggestions submenu (P4.1). The JS strings are the names the web side
 // exports on MU; the JS tests pin the same names, so a rename breaks one of the two.
+@MainActor @Suite(.serialized) struct TerminateQueryTests {
+
+    private func reset() { AppDelegate.isRespondingToTerminateQuery = false }
+
+    @Test func aCancelledQuitAnswersThePendingQueryWithFalse() {
+        defer { reset() }
+        AppDelegate.isRespondingToTerminateQuery = true
+        var answers: [Bool] = []
+        let answered = AppDelegate.answerTerminateQuery(proceed: false) { answers.append($0) }
+        #expect(answered)
+        #expect(answers == [false])
+        #expect(!AppDelegate.isRespondingToTerminateQuery)
+    }
+
+    @Test func aConfirmedQuitAnswersThePendingQueryWithTrue() {
+        defer { reset() }
+        AppDelegate.isRespondingToTerminateQuery = true
+        var answers: [Bool] = []
+        AppDelegate.answerTerminateQuery(proceed: true) { answers.append($0) }
+        #expect(answers == [true])
+    }
+
+    @Test func withNoPendingQueryNothingIsAnswered() {
+        reset()
+        var answers: [Bool] = []
+        let answered = AppDelegate.answerTerminateQuery(proceed: false) { answers.append($0) }
+        #expect(!answered)
+        #expect(answers.isEmpty)
+    }
+}
+
 @MainActor struct SuggestionsMenuTests {
 
     private static let expectedJS = [

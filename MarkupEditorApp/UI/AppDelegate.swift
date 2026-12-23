@@ -47,6 +47,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// so handleQuit knows to call NSApp.reply instead of NSApp.terminate.
     static var isRespondingToTerminateQuery = false
 
+    /// Answers the pending terminate query, if `applicationShouldTerminate` left one, with `proceed`, so a
+    /// cancelled quit lets AppKit stop waiting. Returns whether there was a query to answer.
+    @discardableResult
+    static func answerTerminateQuery(proceed: Bool, reply: (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }) -> Bool {
+        guard isRespondingToTerminateQuery else { return false }
+        isRespondingToTerminateQuery = false
+        reply(proceed)
+        return true
+    }
+
     /// Submenu under File > Export, populated by populateExportMenu(_:).
     var exportSubmenu = NSMenu(title: "Export")
 
