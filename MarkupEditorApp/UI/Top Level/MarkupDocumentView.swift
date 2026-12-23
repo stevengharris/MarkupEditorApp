@@ -733,16 +733,13 @@ struct MarkupDocumentView: View {
     
     /// Quit the app if `checkSave` passes, and make sure settings is also closed
     private func handleQuit() async {
-        guard await checkSave() else { return }
-        if AppDelegate.isRespondingToTerminateQuery {
-            // Cmd+Q path: applicationShouldTerminate returned .terminateLater
-            AppDelegate.isRespondingToTerminateQuery = false
-            NSApp.reply(toApplicationShouldTerminate: true)
-        } else {
-            // Close-button path: window is still open; terminate now
-            AppDelegate.skipTerminateCheck = true
-            NSApp.terminate(nil)
-        }
+        let proceed = await checkSave()
+        // Cmd+Q and update paths: applicationShouldTerminate returned .terminateLater and waits for the answer
+        if AppDelegate.answerTerminateQuery(proceed: proceed) { return }
+        guard proceed else { return }
+        // Close-button path: window is still open; terminate now
+        AppDelegate.skipTerminateCheck = true
+        NSApp.terminate(nil)
     }
 
     //MARK: Shared functions
