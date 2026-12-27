@@ -831,31 +831,29 @@ const invert = (color, weight = 100) => {
     return mix(inverse, color, weight);
 };
 
-/*! @license DOMPurify 3.4.17 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.17/LICENSE */
+/*! @license DOMPurify 3.5.2 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.5.2/LICENSE */
 function _arrayLikeToArray$1(r, a) {
 	(null == a || a > r.length) && (a = r.length);
 	for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
 	return n;
 }
-function _arrayWithHoles$1(r) {
-	if (Array.isArray(r)) return r;
-}
 function _iterableToArrayLimit$1(r, l) {
 	var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+	if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r;
 	if (null != t) {
-		var e, n, i, u, a = [], f = true, o = false;
+		var e, n, i, a, o = [], u = true, f = false;
 		try {
-			if (i = (t = t.call(r)).next, 0 === l) ; else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0);
+			if (i = (t = t.call(r)).next, 0 === l) ; else for (; !(u = (e = i.call(t)).done) && (o.push(e.value), o.length !== l); u = !0);
 		} catch (r) {
-			o = true, n = r;
+			f = true, n = r;
 		} finally {
 			try {
-				if (!f && null != t.return && (u = t.return(), Object(u) !== u)) return;
+				if (!u && null != (a = t.return) && (a = a.call(t), Object(a) !== a)) return;
 			} finally {
-				if (o) throw n;
+				if (f) throw n;
 			}
 		}
-		return a;
+		return o;
 	}
 }
 function _nonIterableRest$1() {
@@ -863,7 +861,7 @@ function _nonIterableRest$1() {
 }
 /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */
 function _slicedToArray$1(r, e) {
-	return _arrayWithHoles$1(r) || _iterableToArrayLimit$1(r, e) || _unsupportedIterableToArray$1(r, e) || _nonIterableRest$1();
+	return _iterableToArrayLimit$1(r, e) || _unsupportedIterableToArray$1(r, e) || _nonIterableRest$1();
 }
 function _unsupportedIterableToArray$1(r, a) {
 	if (r) {
@@ -873,29 +871,22 @@ function _unsupportedIterableToArray$1(r, a) {
 	}
 }
 const entries = Object.entries;
+const objectKeys = Object.keys;
 const setPrototypeOf = Object.setPrototypeOf;
-const isFrozen = Object.isFrozen;
 const getPrototypeOf = Object.getPrototypeOf;
 const getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-let freeze = Object.freeze;
-let seal = Object.seal;
-let create$3 = Object.create;
-let _ref = typeof Reflect !== "undefined" && Reflect;
-let apply$1 = _ref.apply;
-let construct = _ref.construct;
-if (!freeze) freeze = function freeze(x) {
-	return x;
-};
-if (!seal) seal = function seal(x) {
-	return x;
-};
-if (!apply$1) apply$1 = function apply(func, thisArg) {
-	for (var _len = arguments.length, args = new Array(_len > 2 ? _len - 2 : 0), _key = 2; _key < _len; _key++) args[_key - 2] = arguments[_key];
-	return func.apply(thisArg, args);
-};
-if (!construct) construct = function construct(Func) {
-	for (var _len2 = arguments.length, args = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) args[_key2 - 1] = arguments[_key2];
-	return new Func(...args);
+const freeze = Object.freeze;
+const seal = Object.seal;
+const create$3 = Object.create;
+const apply$1 = Reflect.apply;
+const construct = Reflect.construct;
+const NODE_TYPE = {
+	element: 1,
+	text: 3,
+	processingInstruction: 7,
+	comment: 8,
+	document: 9,
+	documentFragment: 11
 };
 const arrayForEach = unapply(Array.prototype.forEach);
 const arrayLastIndexOf = unapply(Array.prototype.lastIndexOf);
@@ -907,6 +898,10 @@ const arrayIsArray = Array.isArray;
 const setCreate = unconstruct(Set);
 const setAdd = unapply(Set.prototype.add);
 const setHas = unapply(Set.prototype.has);
+const setDelete = unapply(Set.prototype.delete);
+const mapCreate = unconstruct(Map);
+const mapGet = unapply(Map.prototype.get);
+const mapSet = unapply(Map.prototype.set);
 const stringToLowerCase = unapply(String.prototype.toLowerCase);
 const stringToString = unapply(String.prototype.toString);
 const stringMatch = unapply(String.prototype.match);
@@ -919,7 +914,11 @@ const bigintToString = typeof BigInt === "undefined" ? null : unapply(BigInt.pro
 const symbolToString$2 = typeof Symbol === "undefined" ? null : unapply(Symbol.prototype.toString);
 const objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty);
 const objectToString$2 = unapply(Object.prototype.toString);
-const regExpTest = unapply(RegExp.prototype.test);
+const regExpTestRaw = RegExp.prototype.test;
+const regExpTest = function regExpTest(regExp, value) {
+	if (regExp instanceof RegExp) regExp.lastIndex = 0;
+	return apply$1(regExpTestRaw, regExp, [value]);
+};
 const typeErrorCreate = unconstruct(TypeError);
 /**
 * Creates a new function that calls the given function with a specified thisArg and arguments.
@@ -929,8 +928,7 @@ const typeErrorCreate = unconstruct(TypeError);
 */
 function unapply(func) {
 	return function(thisArg) {
-		if (thisArg instanceof RegExp) thisArg.lastIndex = 0;
-		for (var _len3 = arguments.length, args = new Array(_len3 > 1 ? _len3 - 1 : 0), _key3 = 1; _key3 < _len3; _key3++) args[_key3 - 1] = arguments[_key3];
+		for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) args[_key - 1] = arguments[_key];
 		return apply$1(func, thisArg, args);
 	};
 }
@@ -942,7 +940,7 @@ function unapply(func) {
 */
 function unconstruct(Func) {
 	return function() {
-		for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++) args[_key4] = arguments[_key4];
+		for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) args[_key2] = arguments[_key2];
 		return construct(Func, args);
 	};
 }
@@ -956,31 +954,27 @@ function unconstruct(Func) {
 */
 function addToSet(set, array) {
 	let transformCaseFunc = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : stringToLowerCase;
-	if (setPrototypeOf) setPrototypeOf(set, null);
+	setPrototypeOf(set, null);
 	if (!arrayIsArray(array)) return set;
 	let l = array.length;
 	while (l--) {
-		let element = array[l];
-		if (typeof element === "string") {
-			const lcElement = transformCaseFunc(element);
-			if (lcElement !== element) {
-				if (!isFrozen(array)) array[l] = lcElement;
-				element = lcElement;
-			}
-		}
-		set[element] = true;
+		const element = array[l];
+		set[typeof element === "string" ? transformCaseFunc(element) : element] = true;
 	}
 	return set;
 }
 /**
-* Clean up an array to harden against CSPP
+* Copy an array to harden against CSPP: holes are filled with null, so a
+* polluted Array.prototype index cannot show through. The caller's array is
+* left untouched.
 *
-* @param array - The array to be cleaned.
-* @returns The cleaned version of the array
+* @param array - The array to be copied.
+* @returns The cleaned copy of the array
 */
 function cleanArray(array) {
-	for (let index = 0; index < array.length; index++) if (!objectHasOwnProperty(array, index)) array[index] = null;
-	return array;
+	const copy = [];
+	for (let index = 0; index < array.length; index++) copy[index] = objectHasOwnProperty(array, index) ? array[index] : null;
+	return copy;
 }
 /**
 * Shallow clone an object
@@ -988,19 +982,30 @@ function cleanArray(array) {
 * @param object - The object to be cloned.
 * @returns A new object that copies the original.
 */
-function clone$4(object) {
+function clone$3(object) {
 	const newObject = create$3(null);
-	for (const _ref2 of entries(object)) {
-		var _ref3 = _slicedToArray$1(_ref2, 2);
-		const property = _ref3[0];
-		const value = _ref3[1];
-		if (objectHasOwnProperty(object, property)) {
-			if (arrayIsArray(value)) newObject[property] = cleanArray(value);
-			else if (value && typeof value === "object" && value.constructor === Object) newObject[property] = clone$4(value);
-			else newObject[property] = value;
-		}
+	for (const _ref of entries(object)) {
+		var _ref2 = _slicedToArray$1(_ref, 2);
+		const property = _ref2[0];
+		const value = _ref2[1];
+		if (arrayIsArray(value)) newObject[property] = cleanArray(value);
+		else if (value && typeof value === "object" && value.constructor === Object) newObject[property] = clone$3(value);
+		else newObject[property] = value;
 	}
 	return newObject;
+}
+/**
+* Copy a flat lookup table
+*
+* @param set - The set to copy.
+* @returns A new prototype-free set with the same entries.
+*/
+function cloneSet(set) {
+	const newSet = create$3(null);
+	const keys = objectKeys(set);
+	let l = keys.length;
+	while (l--) newSet[keys[l]] = set[keys[l]];
+	return newSet;
 }
 /**
 * Convert non-node values into strings without depending on direct property access.
@@ -1071,6 +1076,7 @@ function lookupAccessor(object, prop) {
 	return null;
 }
 function isRegex(value) {
+	if (!value) return false;
 	try {
 		regExpTest(value, "");
 		return true;
@@ -1213,8 +1219,6 @@ const svg$1 = freeze([
 	"defs",
 	"desc",
 	"ellipse",
-	"enterkeyhint",
-	"exportparts",
 	"filter",
 	"font",
 	"g",
@@ -1222,14 +1226,12 @@ const svg$1 = freeze([
 	"glyphref",
 	"hkern",
 	"image",
-	"inputmode",
 	"line",
 	"lineargradient",
 	"marker",
 	"mask",
 	"metadata",
 	"mpath",
-	"part",
 	"path",
 	"pattern",
 	"polygon",
@@ -1345,7 +1347,6 @@ const mathMlDisallowed = freeze([
 	"semantics",
 	"annotation",
 	"annotation-xml",
-	"mprescripts",
 	"none"
 ]);
 const text$3 = freeze(["#text"]);
@@ -1729,6 +1730,10 @@ const xml = freeze([
 const MUSTACHE_EXPR = seal(/{{[\w\W]*|^[\w\W]*}}/g);
 const ERB_EXPR = seal(/<%[\w\W]*|^[\w\W]*%>/g);
 const TMPLIT_EXPR = seal(/\${[\w\W]*/g);
+const TMPL_MARKER = seal(/{{|}}|\${|<%|%>/);
+const TMPL_MARKER_TRAILING = seal(/[{}%$<]+$/g);
+const NON_WHITESPACE = seal(/[^\t\n\f\r ]/);
+const NUL = seal(/\u0000/g);
 const DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/);
 const ARIA_ATTR = seal(/^aria-[\-\w]+$/);
 const IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i);
@@ -1738,22 +1743,314 @@ const DOCTYPE_NAME = seal(/^html$/i);
 const CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
 const ELEMENT_MARKUP_PROBE = seal(/<[/\w!]/g);
 const COMMENT_MARKUP_PROBE = seal(/<[/\w]/g);
+const COMMENT_UNSAFE = seal(/<[/\w]|^-?>|--!?>|<!-$/g);
 const FALLBACK_TAG_CLOSE = seal(/<\/no(script|embed|frames)/i);
 const SELF_CLOSING_TAG = seal(/\/>/i);
-const NODE_TYPE = {
-	element: 1,
-	attribute: 2,
-	text: 3,
-	cdataSection: 4,
-	entityReference: 5,
-	entityNode: 6,
-	processingInstruction: 7,
-	comment: 8,
-	document: 9,
-	documentType: 10,
-	documentFragment: 11,
-	notation: 12
-};
+const ATTR_VALUE_BREAKOUT = seal(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i);
+const LEADING_WHITESPACE = seal(/^[\r\n\t ]+/);
+/**
+* What the in-place machinery needs from the DOMPurify instance it serves.
+* The DOM accessors are the instance's cached, clobber-safe ones. The
+* functions below them read state that changes with every sanitize() call,
+* or reach back into the walk.
+*/
+/**
+* Everything IN_PLACE needs beyond the normal walk: the caller's tree is
+* live, so nodes that leave it have to be disarmed, nodes the walk missed
+* have to be caught up on, and a tree that cannot be returned has to be
+* emptied.
+*
+* @param env the owning instance's accessors and callbacks
+* @returns the in-place helpers
+*/
+function createInPlaceSanitizer(env) {
+	const getAttributes = env.getAttributes, getChildNodes = env.getChildNodes, getParentNode = env.getParentNode, getShadowRoot = env.getShadowRoot, removeChild = env.removeChild, MutationObserver = env.MutationObserver, readNodeType = env.readNodeType, readNodeName = env.readNodeName, isDocumentFragment = env.isDocumentFragment, stripAttributeNode = env.stripAttributeNode, isPatchLinkageAttribute = env.isPatchLinkageAttribute, transformCase = env.transformCase, isAllowedAttribute = env.isAllowedAttribute, isSafeForXml = env.isSafeForXml, getRemoved = env.getRemoved, createNodeIterator = env.createNodeIterator, sanitizeNode = env.sanitizeNode, runShadowNodeHooks = env.runShadowNodeHooks;
+	let visitedNodes = null;
+	let returnCounts = null;
+	const saveTracking = function saveTracking() {
+		return {
+			visitedNodes,
+			returnCounts
+		};
+	};
+	const startTracking = function startTracking() {
+		visitedNodes = setCreate();
+		returnCounts = mapCreate();
+	};
+	const restoreTracking = function restoreTracking(saved) {
+		visitedNodes = saved.visitedNodes;
+		returnCounts = saved.returnCounts;
+	};
+	/**
+	* Iterative depth-first walk, so deep trees cannot overflow the call stack,
+	* reading through the cached getters, so clobbering cannot hide children.
+	* When `visit` returns false, the node's children are skipped. With
+	* `intoShadow`, open shadow roots are walked after their host's children.
+	*
+	* @param root where to start
+	* @param visit called for every node
+	* @param intoShadow whether to enter open shadow roots
+	*/
+	const walkTree = function walkTree(root, visit) {
+		let intoShadow = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+		const stack = [root];
+		while (stack.length > 0) {
+			const node = stack.pop();
+			if (visit(node) === false) continue;
+			if (intoShadow && readNodeType(node) === NODE_TYPE.element) {
+				const shadowRoot = getShadowRoot(node);
+				if (isDocumentFragment(shadowRoot)) stack.push(shadowRoot);
+			}
+			const childNodes = getChildNodes(node);
+			if (childNodes) for (let i = childNodes.length - 1; i >= 0; --i) stack.push(childNodes[i]);
+		}
+	};
+	/**
+	* Removes an element's attributes without book-keeping. Used to neutralize
+	* nodes discarded from an in-place tree.
+	*
+	* @param element the element to strip
+	* @param keepAllowed whether attributes on the allowlist stay
+	*/
+	const stripAttributes = function stripAttributes(element, keepAllowed) {
+		const attributes = getAttributes(element);
+		if (!attributes) return;
+		for (let i = attributes.length - 1; i >= 0; --i) {
+			const attribute = attributes[i];
+			const name = attribute && attribute.name;
+			if (typeof name === "string" && !(keepAllowed && isAllowedAttribute(name))) stripAttributeNode(element, attribute, name);
+		}
+	};
+	/**
+	* Strips disallowed attributes from every element of a discarded subtree,
+	* so a handler that is already queued (a loading image) cannot fire.
+	*
+	* @param root the root of a removed subtree
+	*/
+	const neutralizeSubtree = function neutralizeSubtree(root) {
+		walkTree(root, (node) => {
+			if (readNodeType(node) === NODE_TYPE.element) stripAttributes(node, true);
+		});
+	};
+	/**
+	* Fail-closed teardown of an in-place root: strip every disallowed attribute
+	* in the subtree first, so nothing armed is left behind, then remove all
+	* children and the root's own attributes.
+	*
+	* @param root the in-place root to empty
+	*/
+	const neutralizeRoot = function neutralizeRoot(root) {
+		neutralizeSubtree(root);
+		const childNodes = getChildNodes(root);
+		if (childNodes) arrayForEach(arraySlice(childNodes), (child) => {
+			try {
+				removeChild(root, child);
+			} catch (_) {}
+		});
+		if (readNodeType(root) === NODE_TYPE.element) stripAttributes(root, false);
+	};
+	/**
+	* All nodes under `root`, root first, including open shadow roots. Template
+	* content is not entered, it is inert.
+	*
+	* @param root the in-place root
+	* @return the nodes
+	*/
+	const collectLiveNodes = function collectLiveNodes(root) {
+		const nodes = [];
+		walkTree(root, (node) => {
+			nodes.push(node);
+		}, true);
+		return nodes;
+	};
+	/**
+	* Watches every <selectedcontent> under the in-place root. The engine
+	* re-mirrors the selected <option> into it whenever the walk changes the
+	* selection, and drops the previous copy armed and otherwise out of reach.
+	*
+	* @param before the root's nodes, collected before the walk
+	* @return the observer, or null if there is nothing to watch
+	*/
+	const observeMirrorTargets = function observeMirrorTargets(before) {
+		let observer = null;
+		if (!MutationObserver) return observer;
+		arrayForEach(before, (node) => {
+			if (readNodeType(node) === NODE_TYPE.element && transformCase(readNodeName(node)) === "selectedcontent") {
+				observer = observer || new MutationObserver(() => void 0);
+				observer.observe(node, { childList: true });
+			}
+		});
+		return observer;
+	};
+	/**
+	* Neutralizes every mirror copy that entered or left a watched
+	* <selectedcontent>, wherever it is now.
+	*
+	* @param observer the observer from observeMirrorTargets
+	*/
+	const neutralizeMirrorCopies = function neutralizeMirrorCopies(observer) {
+		arrayForEach(observer.takeRecords(), (record) => {
+			arrayForEach(record.addedNodes, neutralizeSubtree);
+			arrayForEach(record.removedNodes, neutralizeSubtree);
+		});
+		observer.disconnect();
+	};
+	/**
+	* Strips disallowed attributes from every element that was under the
+	* in-place root when the call started and no longer is, whatever removed
+	* or moved it.
+	*
+	* @param root the in-place root
+	* @param before the root's nodes, collected before the walk
+	*/
+	const neutralizeEscapedElements = function neutralizeEscapedElements(root, before) {
+		const reachable = setCreate();
+		arrayForEach(collectLiveNodes(root), (node) => {
+			if (readNodeType(node) === NODE_TYPE.element) setAdd(reachable, node);
+		});
+		arrayForEach(before, (node) => {
+			if (readNodeType(node) === NODE_TYPE.element && !setHas(reachable, node)) stripAttributes(node, true);
+		});
+	};
+	/**
+	* Neutralizes everything that left the in-place tree during the call: what
+	* DOMPurify removed, and what hooks or custom elements removed or moved out.
+	*
+	* @param root the in-place root
+	* @param before the root's nodes, collected before the walk
+	* @return true if the root itself was removed
+	*/
+	const neutralizeDiscarded = function neutralizeDiscarded(root, before) {
+		let rootRemoved = false;
+		arrayForEach(getRemoved(), (entry) => {
+			if (entry.element) {
+				rootRemoved = rootRemoved || entry.element === root;
+				neutralizeSubtree(entry.element);
+			}
+		});
+		neutralizeEscapedElements(root, before);
+		return rootRemoved;
+	};
+	/**
+	* Fail-closed teardown of an in-place tree that cannot be returned: empties
+	* the root and neutralizes everything that was under it, open shadow roots
+	* included.
+	*
+	* @param root the in-place root
+	* @param before the root's nodes, collected before the walk
+	*/
+	const failClosed = function failClosed(root, before) {
+		neutralizeRoot(root);
+		neutralizeDiscarded(root, before);
+	};
+	const MAX_UNVISITED_ROUNDS = 8;
+	const TREE_KEPT_CHANGING = "the tree kept changing during in-place sanitization; refusing to return it";
+	/**
+	* Records that _sanitizeElements processed `node`. No-op outside IN_PLACE.
+	* Fails closed when a node that left the tree comes back too often.
+	*
+	* @param node the node being processed
+	*/
+	const markVisited = function markVisited(node) {
+		if (!visitedNodes) return;
+		setAdd(visitedNodes, node);
+		const returns = mapGet(returnCounts, node);
+		if (returns === void 0) return;
+		if (returns >= MAX_UNVISITED_ROUNDS) throw typeErrorCreate(TREE_KEPT_CHANGING);
+		mapSet(returnCounts, node, returns + 1);
+	};
+	/**
+	* Forgets that `node` was processed: it was removed or detached. If a hook
+	* or custom element puts it back, sanitizeUnvisitedNodes handles it again.
+	*
+	* @param node the node that left the tree
+	*/
+	const unmarkVisited = function unmarkVisited(node) {
+		if (!visitedNodes) return;
+		setDelete(visitedNodes, node);
+		if (mapGet(returnCounts, node) === void 0) mapSet(returnCounts, node, 0);
+	};
+	/**
+	* One sanitizeUnvisitedNodes pass over the root or an open shadow root.
+	*
+	* @param container the root or an open shadow root
+	* @param inShadow whether container is a shadow root
+	* @param root the in-place root
+	* @param original the root's nodes collected before the walk, as a set
+	*/
+	const sanitizeUnvisitedIn = function sanitizeUnvisitedIn(container, inShadow, root, original) {
+		const iterator = createNodeIterator(container);
+		let node;
+		while (node = iterator.nextNode()) {
+			if (!setHas(original, node) || setHas(visitedNodes, node)) continue;
+			if (inShadow) runShadowNodeHooks(node);
+			sanitizeNode(node, root);
+		}
+	};
+	return {
+		saveTracking,
+		startTracking,
+		restoreTracking,
+		markVisited,
+		unmarkVisited,
+		neutralizeSubtree,
+		neutralizePatchLinkage: function neutralizePatchLinkage(root) {
+			if (!isSafeForXml()) return;
+			walkTree(root, (node) => {
+				const nodeType = readNodeType(node);
+				if (nodeType === NODE_TYPE.processingInstruction || nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, node.data)) {
+					const parentNode = node === root ? null : getParentNode(node);
+					if (parentNode) {
+						arrayPush$2(getRemoved(), { element: node });
+						removeChild(parentNode, node);
+					}
+					return false;
+				}
+				if (nodeType === NODE_TYPE.element) {
+					const element = node;
+					const lcTag = transformCase(readNodeName(node));
+					try {
+						if (element.hasAttribute && element.hasAttribute("patchsrc")) element.removeAttribute("patchsrc");
+						if (element.hasAttribute && element.hasAttribute("for") && isPatchLinkageAttribute("for", lcTag)) element.removeAttribute("for");
+					} catch (_) {}
+				}
+				return true;
+			});
+		},
+		collectLiveNodes,
+		observeMirrorTargets,
+		neutralizeMirrorCopies,
+		sanitizeUnvisitedNodes: function sanitizeUnvisitedNodes(root, before) {
+			const visited = visitedNodes;
+			let original = null;
+			const getOriginal = () => {
+				if (!original) {
+					original = setCreate();
+					arrayForEach(before, (beforeNode) => {
+						setAdd(original, beforeNode);
+					});
+				}
+				return original;
+			};
+			for (let round = 0;; round++) {
+				const live = collectLiveNodes(root);
+				const containers = [root];
+				let pending = false;
+				arrayForEach(live, (node) => {
+					if (readNodeType(node) === NODE_TYPE.documentFragment) arrayPush$2(containers, node);
+					else if (!pending && !setHas(visited, node)) pending = setHas(getOriginal(), node);
+				});
+				if (!pending) return;
+				if (round >= MAX_UNVISITED_ROUNDS) throw typeErrorCreate(TREE_KEPT_CHANGING);
+				arrayForEach(containers, (container, index) => {
+					sanitizeUnvisitedIn(container, index > 0, root, getOriginal());
+				});
+			}
+		},
+		neutralizeDiscarded,
+		failClosed
+	};
+}
 const LITERAL_TEXT_ELEMENTS = freeze(addToSet({}, [
 	"style",
 	"script",
@@ -1763,6 +2060,27 @@ const LITERAL_TEXT_ELEMENTS = freeze(addToSet({}, [
 	"noframes",
 	"plaintext",
 	"noscript"
+]));
+const ESCAPABLE_TEXT_ELEMENTS = freeze(addToSet({}, ["textarea", "title"]));
+const VOID_ELEMENTS = freeze(addToSet({}, [
+	"area",
+	"base",
+	"basefont",
+	"bgsound",
+	"br",
+	"col",
+	"embed",
+	"frame",
+	"hr",
+	"img",
+	"input",
+	"keygen",
+	"link",
+	"meta",
+	"param",
+	"source",
+	"track",
+	"wbr"
 ]));
 const getGlobal = function getGlobal() {
 	return typeof window === "undefined" ? null : window;
@@ -1809,39 +2127,33 @@ const _createHooksMap = function _createHooksMap() {
 	};
 };
 /**
-* Resolve a set-valued configuration option: a fresh set built from
-* cfg[key] when it is an own array property (seeded with a clone of
-* options.base when given, case-normalized via options.transform),
-* the fallback set otherwise.
+* Resolve a set-valued configuration option.
 *
 * @param cfg the cloned, prototype-free configuration object
 * @param key the configuration property to read
 * @param fallback the set to use when the option is absent or not an array
-* @param options transform and optional base set to merge into
-* @returns the resolved set
+* @param options case transform, and an optional base set to extend a copy of
+* @returns a fresh set built from cfg[key], or the fallback
 */
 const _resolveSetOption = function _resolveSetOption(cfg, key, fallback, options) {
-	return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? clone$4(options.base) : {}, cfg[key], options.transform) : fallback;
+	return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? cloneSet(options.base) : {}, cfg[key], options.transform) : fallback;
 };
 /**
-* Resolve an object-valued configuration option: a prototype-free clone
-* of cfg[key] when it is an own, truthy object property, else a fresh
-* fallback built by makeFallback (fresh on every parse, so a previous
-* parse can never leak state into the next one).
+* Resolve an object-valued configuration option.
 *
 * @param cfg the cloned, prototype-free configuration object
 * @param key the configuration property to read
-* @param makeFallback builds the fallback value when the option is absent
-* @returns the resolved object
+* @param fallback the read-only value to use when the option is absent
+* @returns a prototype-free clone of cfg[key], or the fallback
 */
-const _resolveObjectOption = function _resolveObjectOption(cfg, key, makeFallback) {
+const _resolveObjectOption = function _resolveObjectOption(cfg, key, fallback) {
 	const value = objectHasOwnProperty(cfg, key) ? cfg[key] : void 0;
-	return value && typeof value === "object" ? clone$4(value) : makeFallback();
+	return value && typeof value === "object" ? clone$3(value) : fallback;
 };
 function createDOMPurify() {
 	let window = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : getGlobal();
 	const DOMPurify = (root) => createDOMPurify(root);
-	DOMPurify.version = "3.4.17";
+	DOMPurify.version = "3.5.2";
 	DOMPurify.removed = [];
 	if (!window || !window.document || window.document.nodeType !== NODE_TYPE.document || !window.Element) {
 		DOMPurify.isSupported = false;
@@ -1849,17 +2161,12 @@ function createDOMPurify() {
 	}
 	let document = window.document;
 	const originalDocument = document;
-	const currentScript = originalDocument.currentScript;
-	window.DocumentFragment;
-	const HTMLTemplateElement = window.HTMLTemplateElement, Node = window.Node, Element = window.Element, NodeFilter = window.NodeFilter;
-	window.NamedNodeMap === void 0 && (window.NamedNodeMap || window.MozNamedAttrMap);
-	window.HTMLFormElement;
-	const DOMParser = window.DOMParser, trustedTypes = window.trustedTypes;
+	const HTMLTemplateElement = window.HTMLTemplateElement, Node = window.Node, Element = window.Element, NodeFilter = window.NodeFilter, DOMParser = window.DOMParser, MutationObserver = window.MutationObserver, trustedTypes = window.trustedTypes;
 	const ElementPrototype = Element.prototype;
-	const cloneNode = lookupGetter(ElementPrototype, "cloneNode");
-	const remove = lookupGetter(ElementPrototype, "remove");
+	const removeChild = lookupGetter(ElementPrototype, "removeChild");
 	const removeAttributeNode = lookupGetter(ElementPrototype, "removeAttributeNode");
 	const getNextSibling = lookupGetter(ElementPrototype, "nextSibling");
+	const closest = lookupGetter(ElementPrototype, "closest");
 	const getChildNodes = lookupGetter(ElementPrototype, "childNodes");
 	const getParentNode = lookupGetter(ElementPrototype, "parentNode");
 	const getShadowRoot = lookupGetter(ElementPrototype, "shadowRoot");
@@ -1873,9 +2180,14 @@ function createDOMPurify() {
 	const _readNodeName = function _readNodeName(node) {
 		return getNodeName ? getNodeName(node) : node.nodeName;
 	};
+	const hostScript = originalDocument.currentScript;
+	const currentScript = hostScript && getNodeName && stringToLowerCase(getNodeName(hostScript)) === "script" ? hostScript : null;
 	const getNamespaceURI = lookupAccessor(ElementPrototype, "namespaceURI");
 	const _readNamespaceURI = function _readNamespaceURI(element) {
 		return getNamespaceURI ? getNamespaceURI(element) : element.namespaceURI;
+	};
+	const _readAttributes = function _readAttributes(node) {
+		return _readNodeType(node) === NODE_TYPE.element ? getAttributes(node) : null;
 	};
 	if (typeof HTMLTemplateElement === "function") {
 		const template = document.createElement("template");
@@ -1889,23 +2201,23 @@ function createDOMPurify() {
 	const _assertNotInTrustedTypesPolicy = function _assertNotInTrustedTypesPolicy() {
 		if (IN_TRUSTED_TYPES_POLICY > 0) throw typeErrorCreate("A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the \"DOMPurify and Trusted Types\" section of the README.");
 	};
-	const _createTrustedHTML = function _createTrustedHTML(html) {
+	const _callTrustedTypesPolicy = function _callTrustedTypesPolicy(method, value) {
 		_assertNotInTrustedTypesPolicy();
 		IN_TRUSTED_TYPES_POLICY++;
 		try {
-			return trustedTypesPolicy.createHTML(html);
+			return trustedTypesPolicy[method](value);
 		} finally {
 			IN_TRUSTED_TYPES_POLICY--;
 		}
 	};
+	const _createTrustedHTML = function _createTrustedHTML(html) {
+		return _callTrustedTypesPolicy("createHTML", html);
+	};
 	const _createTrustedScriptURL = function _createTrustedScriptURL(scriptUrl) {
-		_assertNotInTrustedTypesPolicy();
-		IN_TRUSTED_TYPES_POLICY++;
-		try {
-			return trustedTypesPolicy.createScriptURL(scriptUrl);
-		} finally {
-			IN_TRUSTED_TYPES_POLICY--;
-		}
+		return _callTrustedTypesPolicy("createScriptURL", scriptUrl);
+	};
+	const _signOutput = function _signOutput(html) {
+		return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(html) : html;
 	};
 	const _getDefaultTrustedTypesPolicy = function _getDefaultTrustedTypesPolicy() {
 		if (!defaultTrustedTypesPolicyResolved) {
@@ -1920,7 +2232,7 @@ function createDOMPurify() {
 	/**
 	* Expose whether this browser supports running the full DOMPurify.
 	*/
-	DOMPurify.isSupported = typeof entries === "function" && typeof getParentNode === "function" && implementation && implementation.createHTMLDocument !== void 0;
+	DOMPurify.isSupported = Boolean(implementation) && typeof implementation.createDocument === "function";
 	const MUSTACHE_EXPR$1 = MUSTACHE_EXPR, ERB_EXPR$1 = ERB_EXPR, TMPLIT_EXPR$1 = TMPLIT_EXPR, DATA_ATTR$1 = DATA_ATTR, ARIA_ATTR$1 = ARIA_ATTR, IS_SCRIPT_OR_DATA$1 = IS_SCRIPT_OR_DATA, ATTR_WHITESPACE$1 = ATTR_WHITESPACE, CUSTOM_ELEMENT$1 = CUSTOM_ELEMENT;
 	let IS_ALLOWED_URI$1 = IS_ALLOWED_URI;
 	/**
@@ -1942,42 +2254,11 @@ function createDOMPurify() {
 		...mathMl,
 		...xml
 	]);
-	let CUSTOM_ELEMENT_HANDLING = Object.seal(create$3(null, {
-		tagNameCheck: {
-			writable: true,
-			configurable: false,
-			enumerable: true,
-			value: null
-		},
-		attributeNameCheck: {
-			writable: true,
-			configurable: false,
-			enumerable: true,
-			value: null
-		},
-		allowCustomizedBuiltInElements: {
-			writable: true,
-			configurable: false,
-			enumerable: true,
-			value: false
-		}
-	}));
+	let CUSTOM_ELEMENT_HANDLING = null;
 	let FORBID_TAGS = null;
 	let FORBID_ATTR = null;
-	const EXTRA_ELEMENT_HANDLING = Object.seal(create$3(null, {
-		tagCheck: {
-			writable: true,
-			configurable: false,
-			enumerable: true,
-			value: null
-		},
-		attributeCheck: {
-			writable: true,
-			configurable: false,
-			enumerable: true,
-			value: null
-		}
-	}));
+	let extraTagCheck = null;
+	let extraAttrCheck = null;
 	let ALLOW_ARIA_ATTR = true;
 	let ALLOW_DATA_ATTR = true;
 	let ALLOW_UNKNOWN_PROTOCOLS = false;
@@ -1997,8 +2278,8 @@ function createDOMPurify() {
 	const SANITIZE_NAMED_PROPS_PREFIX = "user-content-";
 	let KEEP_CONTENT = true;
 	let IN_PLACE = false;
-	let IN_PLACE_VISITED = null;
-	let USE_PROFILES = {};
+	let SANITIZED_SHADOW_ROOTS = null;
+	let USE_PROFILES = false;
 	let FORBID_CONTENTS = null;
 	const DEFAULT_FORBID_CONTENTS = addToSet({}, [
 		"annotation-xml",
@@ -2058,23 +2339,23 @@ function createDOMPurify() {
 	const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 	const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 	let NAMESPACE = HTML_NAMESPACE;
-	let IS_EMPTY_INPUT = false;
 	let ALLOWED_NAMESPACES = null;
 	const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [
 		MATHML_NAMESPACE,
 		SVG_NAMESPACE,
 		HTML_NAMESPACE
 	], stringToString);
-	const DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze([
+	const DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze(addToSet({}, [
 		"mi",
 		"mo",
 		"mn",
 		"ms",
 		"mtext"
-	]);
-	let MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);
-	const DEFAULT_HTML_INTEGRATION_POINTS = freeze(["annotation-xml"]);
-	let HTML_INTEGRATION_POINTS = addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS);
+	]));
+	let MATHML_TEXT_INTEGRATION_POINTS = null;
+	const DEFAULT_HTML_INTEGRATION_POINTS = freeze(addToSet({}, ["annotation-xml"]));
+	let HTML_INTEGRATION_POINTS = null;
+	const DEFAULT_CUSTOM_ELEMENT_HANDLING = freeze(create$3(null));
 	const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, [
 		"title",
 		"style",
@@ -2087,6 +2368,7 @@ function createDOMPurify() {
 	const DEFAULT_PARSER_MEDIA_TYPE = "text/html";
 	let transformCaseFunc = null;
 	let CONFIG = null;
+	let ACTIVE_CONFIG = null;
 	const formElement = document.createElement("form");
 	const isRegexOrFunction = function isRegexOrFunction(testValue) {
 		return testValue instanceof RegExp || testValue instanceof Function;
@@ -2098,9 +2380,8 @@ function createDOMPurify() {
 	*/
 	const _parseConfig = function _parseConfig() {
 		let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-		if (CONFIG && CONFIG === cfg) return;
 		if (!cfg || typeof cfg !== "object") cfg = {};
-		cfg = clone$4(cfg);
+		cfg = clone$3(cfg);
 		PARSER_MEDIA_TYPE = SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? DEFAULT_PARSER_MEDIA_TYPE : cfg.PARSER_MEDIA_TYPE;
 		transformCaseFunc = PARSER_MEDIA_TYPE === "application/xhtml+xml" ? stringToString : stringToLowerCase;
 		ALLOWED_TAGS = _resolveSetOption(cfg, "ALLOWED_TAGS", DEFAULT_ALLOWED_TAGS, { transform: transformCaseFunc });
@@ -2115,9 +2396,9 @@ function createDOMPurify() {
 			base: DEFAULT_DATA_URI_TAGS
 		});
 		FORBID_CONTENTS = _resolveSetOption(cfg, "FORBID_CONTENTS", DEFAULT_FORBID_CONTENTS, { transform: transformCaseFunc });
-		FORBID_TAGS = _resolveSetOption(cfg, "FORBID_TAGS", clone$4({}), { transform: transformCaseFunc });
-		FORBID_ATTR = _resolveSetOption(cfg, "FORBID_ATTR", clone$4({}), { transform: transformCaseFunc });
-		USE_PROFILES = objectHasOwnProperty(cfg, "USE_PROFILES") ? cfg.USE_PROFILES && typeof cfg.USE_PROFILES === "object" ? clone$4(cfg.USE_PROFILES) : cfg.USE_PROFILES : false;
+		FORBID_TAGS = _resolveSetOption(cfg, "FORBID_TAGS", create$3(null), { transform: transformCaseFunc });
+		FORBID_ATTR = _resolveSetOption(cfg, "FORBID_ATTR", create$3(null), { transform: transformCaseFunc });
+		USE_PROFILES = objectHasOwnProperty(cfg, "USE_PROFILES") ? cfg.USE_PROFILES && typeof cfg.USE_PROFILES === "object" ? clone$3(cfg.USE_PROFILES) : cfg.USE_PROFILES : false;
 		ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false;
 		ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false;
 		ALLOW_UNKNOWN_PROTOCOLS = cfg.ALLOW_UNKNOWN_PROTOCOLS || false;
@@ -2135,9 +2416,9 @@ function createDOMPurify() {
 		IN_PLACE = cfg.IN_PLACE || false;
 		IS_ALLOWED_URI$1 = isRegex(cfg.ALLOWED_URI_REGEXP) ? cfg.ALLOWED_URI_REGEXP : IS_ALLOWED_URI;
 		NAMESPACE = typeof cfg.NAMESPACE === "string" ? cfg.NAMESPACE : HTML_NAMESPACE;
-		MATHML_TEXT_INTEGRATION_POINTS = _resolveObjectOption(cfg, "MATHML_TEXT_INTEGRATION_POINTS", () => addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS));
-		HTML_INTEGRATION_POINTS = _resolveObjectOption(cfg, "HTML_INTEGRATION_POINTS", () => addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS));
-		const customElementHandling = _resolveObjectOption(cfg, "CUSTOM_ELEMENT_HANDLING", () => create$3(null));
+		MATHML_TEXT_INTEGRATION_POINTS = _resolveObjectOption(cfg, "MATHML_TEXT_INTEGRATION_POINTS", DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);
+		HTML_INTEGRATION_POINTS = _resolveObjectOption(cfg, "HTML_INTEGRATION_POINTS", DEFAULT_HTML_INTEGRATION_POINTS);
+		const customElementHandling = _resolveObjectOption(cfg, "CUSTOM_ELEMENT_HANDLING", DEFAULT_CUSTOM_ELEMENT_HANDLING);
 		CUSTOM_ELEMENT_HANDLING = create$3(null);
 		if (objectHasOwnProperty(customElementHandling, "tagNameCheck") && isRegexOrFunction(customElementHandling.tagNameCheck)) CUSTOM_ELEMENT_HANDLING.tagNameCheck = customElementHandling.tagNameCheck;
 		if (objectHasOwnProperty(customElementHandling, "attributeNameCheck") && isRegexOrFunction(customElementHandling.attributeNameCheck)) CUSTOM_ELEMENT_HANDLING.attributeNameCheck = customElementHandling.attributeNameCheck;
@@ -2146,6 +2427,7 @@ function createDOMPurify() {
 		if (SAFE_FOR_TEMPLATES) ALLOW_DATA_ATTR = false;
 		if (RETURN_DOM_FRAGMENT) RETURN_DOM = true;
 		if (USE_PROFILES) {
+			if ((objectHasOwnProperty(cfg, "ALLOWED_TAGS") || objectHasOwnProperty(cfg, "ALLOWED_ATTR")) && typeof console !== "undefined" && typeof console.warn === "function") console.warn("DOMPurify: USE_PROFILES overrides ALLOWED_TAGS and ALLOWED_ATTR. Do not use these options together.");
 			ALLOWED_TAGS = addToSet({}, text$3);
 			ALLOWED_ATTR = create$3(null);
 			if (USE_PROFILES.html === true) {
@@ -2168,24 +2450,24 @@ function createDOMPurify() {
 				addToSet(ALLOWED_ATTR, xml);
 			}
 		}
-		EXTRA_ELEMENT_HANDLING.tagCheck = null;
-		EXTRA_ELEMENT_HANDLING.attributeCheck = null;
+		extraTagCheck = null;
+		extraAttrCheck = null;
 		if (objectHasOwnProperty(cfg, "ADD_TAGS")) {
-			if (typeof cfg.ADD_TAGS === "function") EXTRA_ELEMENT_HANDLING.tagCheck = cfg.ADD_TAGS;
+			if (typeof cfg.ADD_TAGS === "function") extraTagCheck = cfg.ADD_TAGS;
 			else if (arrayIsArray(cfg.ADD_TAGS)) {
-				if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) ALLOWED_TAGS = clone$4(ALLOWED_TAGS);
+				if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) ALLOWED_TAGS = cloneSet(ALLOWED_TAGS);
 				addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
 			}
 		}
 		if (objectHasOwnProperty(cfg, "ADD_ATTR")) {
-			if (typeof cfg.ADD_ATTR === "function") EXTRA_ELEMENT_HANDLING.attributeCheck = cfg.ADD_ATTR;
+			if (typeof cfg.ADD_ATTR === "function") extraAttrCheck = cfg.ADD_ATTR;
 			else if (arrayIsArray(cfg.ADD_ATTR)) {
-				if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) ALLOWED_ATTR = clone$4(ALLOWED_ATTR);
+				if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) ALLOWED_ATTR = cloneSet(ALLOWED_ATTR);
 				addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
 			}
 		}
 		if (objectHasOwnProperty(cfg, "ADD_FORBID_CONTENTS") && arrayIsArray(cfg.ADD_FORBID_CONTENTS)) {
-			if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) FORBID_CONTENTS = clone$4(FORBID_CONTENTS);
+			if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) FORBID_CONTENTS = cloneSet(FORBID_CONTENTS);
 			addToSet(FORBID_CONTENTS, cfg.ADD_FORBID_CONTENTS, transformCaseFunc);
 		}
 		if (KEEP_CONTENT) ALLOWED_TAGS["#text"] = true;
@@ -2195,7 +2477,7 @@ function createDOMPurify() {
 			"body"
 		]);
 		if (ALLOWED_TAGS.table) {
-			addToSet(ALLOWED_TAGS, ["tbody"]);
+			ALLOWED_TAGS.tbody = true;
 			delete FORBID_TAGS.tbody;
 		}
 		if (cfg.TRUSTED_TYPES_POLICY) {
@@ -2216,8 +2498,7 @@ function createDOMPurify() {
 			if (trustedTypesPolicy === void 0) trustedTypesPolicy = _getDefaultTrustedTypesPolicy();
 			if (trustedTypesPolicy && typeof emptyHTML === "string") emptyHTML = _createTrustedHTML("");
 		}
-		if (freeze) freeze(cfg);
-		CONFIG = cfg;
+		CONFIG = freeze(cfg);
 	};
 	const ALL_SVG_TAGS = addToSet({}, [
 		...svg$1,
@@ -2229,39 +2510,39 @@ function createDOMPurify() {
 	* Namespace rules for an element in the SVG namespace.
 	*
 	* @param tagName the element's lowercase tag name
-	* @param parent the (possibly simulated) parent node
+	* @param parentNamespace the (possibly simulated) parent's namespace
 	* @param parentTagName the parent's lowercase tag name
 	* @returns true if a spec-compliant parser could produce this element
 	*/
-	const _checkSvgNamespace = function _checkSvgNamespace(tagName, parent, parentTagName) {
-		if (parent.namespaceURI === HTML_NAMESPACE) return tagName === "svg";
-		if (parent.namespaceURI === MATHML_NAMESPACE) return tagName === "svg" && (parentTagName === "annotation-xml" || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
+	const _checkSvgNamespace = function _checkSvgNamespace(tagName, parentNamespace, parentTagName) {
+		if (parentNamespace === HTML_NAMESPACE) return tagName === "svg";
+		if (parentNamespace === MATHML_NAMESPACE) return tagName === "svg" && (parentTagName === "annotation-xml" || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
 		return Boolean(ALL_SVG_TAGS[tagName]);
 	};
 	/**
 	* Namespace rules for an element in the MathML namespace.
 	*
 	* @param tagName the element's lowercase tag name
-	* @param parent the (possibly simulated) parent node
+	* @param parentNamespace the (possibly simulated) parent's namespace
 	* @param parentTagName the parent's lowercase tag name
 	* @returns true if a spec-compliant parser could produce this element
 	*/
-	const _checkMathMlNamespace = function _checkMathMlNamespace(tagName, parent, parentTagName) {
-		if (parent.namespaceURI === HTML_NAMESPACE) return tagName === "math";
-		if (parent.namespaceURI === SVG_NAMESPACE) return tagName === "math" && HTML_INTEGRATION_POINTS[parentTagName];
+	const _checkMathMlNamespace = function _checkMathMlNamespace(tagName, parentNamespace, parentTagName) {
+		if (parentNamespace === HTML_NAMESPACE) return tagName === "math";
+		if (parentNamespace === SVG_NAMESPACE) return tagName === "math" && HTML_INTEGRATION_POINTS[parentTagName];
 		return Boolean(ALL_MATHML_TAGS[tagName]);
 	};
 	/**
 	* Namespace rules for an element in the HTML namespace.
 	*
 	* @param tagName the element's lowercase tag name
-	* @param parent the (possibly simulated) parent node
+	* @param parentNamespace the (possibly simulated) parent's namespace
 	* @param parentTagName the parent's lowercase tag name
 	* @returns true if a spec-compliant parser could produce this element
 	*/
-	const _checkHtmlNamespace = function _checkHtmlNamespace(tagName, parent, parentTagName) {
-		if (parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) return false;
-		if (parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) return false;
+	const _checkHtmlNamespace = function _checkHtmlNamespace(tagName, parentNamespace, parentTagName) {
+		if (parentNamespace === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) return false;
+		if (parentNamespace === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) return false;
 		return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
 	};
 	/**
@@ -2274,21 +2555,17 @@ function createDOMPurify() {
 		const elementNamespace = _readNamespaceURI(element);
 		const tagName = stringToLowerCase(_readNodeName(element));
 		const parentNode = getParentNode(element);
-		let parent;
-		let parentTagName;
+		let parentNamespace = NAMESPACE;
+		let parentTagName = "template";
 		if (parentNode && _readNodeType(parentNode) === NODE_TYPE.element) {
-			parent = { namespaceURI: _readNamespaceURI(parentNode) };
+			parentNamespace = _readNamespaceURI(parentNode);
 			parentTagName = stringToLowerCase(_readNodeName(parentNode));
-		} else {
-			parent = { namespaceURI: NAMESPACE };
-			parentTagName = "template";
 		}
 		if (!ALLOWED_NAMESPACES[elementNamespace]) return false;
-		if (elementNamespace === SVG_NAMESPACE) return _checkSvgNamespace(tagName, parent, parentTagName);
-		if (elementNamespace === MATHML_NAMESPACE) return _checkMathMlNamespace(tagName, parent, parentTagName);
-		if (elementNamespace === HTML_NAMESPACE) return _checkHtmlNamespace(tagName, parent, parentTagName);
-		if (PARSER_MEDIA_TYPE === "application/xhtml+xml" && ALLOWED_NAMESPACES[elementNamespace]) return true;
-		return false;
+		if (elementNamespace === SVG_NAMESPACE) return _checkSvgNamespace(tagName, parentNamespace, parentTagName);
+		if (elementNamespace === MATHML_NAMESPACE) return _checkMathMlNamespace(tagName, parentNamespace, parentTagName);
+		if (elementNamespace === HTML_NAMESPACE) return _checkHtmlNamespace(tagName, parentNamespace, parentTagName);
+		return PARSER_MEDIA_TYPE === "application/xhtml+xml";
 	};
 	/**
 	* _forceRemove
@@ -2297,25 +2574,16 @@ function createDOMPurify() {
 	*/
 	const _forceRemove = function _forceRemove(node) {
 		arrayPush$2(DOMPurify.removed, { element: node });
-		try {
-			getParentNode(node).removeChild(node);
-		} catch (_) {
-			remove(node);
-			if (!getParentNode(node)) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
-		}
+		inPlaceTree.unmarkVisited(node);
+		const parentNode = node ? getParentNode(node) : null;
+		if (!parentNode) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
+		removeChild(parentNode, node);
 	};
 	/**
-	* _stripAttributeNode
-	*
-	* Remove a single Attr node case/namespace-exactly on an attribute-teardown
-	* path. Name-based removeAttribute() ASCII-lowercases its lookup key for an
-	* HTML element in an HTML document and so silently misses a case-preserved
-	* handler (e.g. `ONERROR` off an XML/XHTML import) - the same defect
-	* _removeAttribute() was fixed for, which a name-based call would reintroduce
-	* on these IN_PLACE teardown paths. Unlike _removeAttribute this does not
-	* record into DOMPurify.removed: the neutralize passes intentionally do not
-	* book-keep. A clobbered/detached node falls back to best-effort name-based
-	* removal.
+	* Removes an Attr node as that exact node, without book-keeping. Name-based
+	* removal lowercases the name in HTML documents and would miss a
+	* case-preserved one such as `ONERROR`, so it is only the fallback for
+	* clobbered or detached nodes.
 	*
 	* @param element the element to strip the attribute from
 	* @param attribute the Attr node to remove
@@ -2328,28 +2596,6 @@ function createDOMPurify() {
 			try {
 				element.removeAttribute(name);
 			} catch (_) {}
-		}
-	};
-	/**
-	* Fail-closed teardown of an in-place root: strip every disallowed attribute
-	* in the subtree first, so nothing armed is left behind, then remove all
-	* children and the root's own attributes.
-	*
-	* @param root the in-place root to empty
-	*/
-	const _neutralizeRoot = function _neutralizeRoot(root) {
-		_neutralizeSubtree(root);
-		const childNodes = getChildNodes(root);
-		if (childNodes) arrayForEach(arraySlice(childNodes), (child) => {
-			try {
-				remove(child);
-			} catch (_) {}
-		});
-		const attributes = _readNodeType(root) === NODE_TYPE.element ? getAttributes(root) : null;
-		if (attributes) for (let i = attributes.length - 1; i >= 0; --i) {
-			const attribute = attributes[i];
-			const name = attribute && attribute.name;
-			if (typeof name === "string") _stripAttributeNode(root, attribute, name);
 		}
 	};
 	/**
@@ -2371,14 +2617,10 @@ function createDOMPurify() {
 			attribute: attr || null,
 			from: element
 		});
-		try {
-			if (attr) removeAttributeNode(element, attr);
-			else element.removeAttribute(name);
-		} catch (_) {
-			try {
-				element.removeAttribute(name);
-			} catch (_) {}
-		}
+		if (attr) _stripAttributeNode(element, attr, name);
+		else try {
+			element.removeAttribute(name);
+		} catch (_) {}
 		if (name === "is") {
 			if (RETURN_DOM || RETURN_DOM_FRAGMENT) try {
 				_forceRemove(element);
@@ -2387,171 +2629,6 @@ function createDOMPurify() {
 				element.setAttribute(name, "");
 			} catch (_) {}
 		}
-	};
-	/**
-	* Removes every attribute the configuration does not allow. Used to
-	* neutralize nodes discarded from an in-place tree.
-	*
-	* @param element the element to strip
-	*/
-	const _stripDisallowedAttributes = function _stripDisallowedAttributes(element) {
-		const attributes = getAttributes(element);
-		if (!attributes) return;
-		for (let i = attributes.length - 1; i >= 0; --i) {
-			const attribute = attributes[i];
-			const name = attribute && attribute.name;
-			if (typeof name !== "string" || ALLOWED_ATTR[transformCaseFunc(name)]) continue;
-			_stripAttributeNode(element, attribute, name);
-		}
-	};
-	/**
-	* Iterative depth-first walk, so deep trees cannot overflow the call stack,
-	* reading through the cached getters, so clobbering cannot hide children.
-	* When `visit` returns false, the node's children are skipped. With
-	* `intoShadow`, open shadow roots are walked after their host's children.
-	*
-	* @param root where to start
-	* @param visit called for every node
-	* @param intoShadow whether to enter open shadow roots
-	*/
-	const _walkTree = function _walkTree(root, visit) {
-		let intoShadow = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
-		const stack = [root];
-		while (stack.length > 0) {
-			const node = stack.pop();
-			if (visit(node) === false) continue;
-			if (intoShadow && _readNodeType(node) === NODE_TYPE.element) {
-				const shadowRoot = getShadowRoot(node);
-				if (_isDocumentFragment(shadowRoot)) stack.push(shadowRoot);
-			}
-			const childNodes = getChildNodes(node);
-			if (childNodes) for (let i = childNodes.length - 1; i >= 0; --i) stack.push(childNodes[i]);
-		}
-	};
-	/**
-	* Strips disallowed attributes from every element of a discarded subtree,
-	* so a handler that is already queued (a loading image) cannot fire.
-	*
-	* @param root the root of a removed subtree
-	*/
-	const _neutralizeSubtree = function _neutralizeSubtree(root) {
-		_walkTree(root, (node) => {
-			if (_readNodeType(node) === NODE_TYPE.element) _stripDisallowedAttributes(node);
-		});
-	};
-	/**
-	* All nodes under `root`, root first, including open shadow roots. Template
-	* content is not entered, it is inert.
-	*
-	* @param root the in-place root
-	* @return the nodes
-	*/
-	const _collectLiveNodes = function _collectLiveNodes(root) {
-		const nodes = [];
-		_walkTree(root, (node) => {
-			nodes.push(node);
-		}, true);
-		return nodes;
-	};
-	/**
-	* Strips disallowed attributes from every element that was under the
-	* in-place root when the call started and no longer is, whatever removed
-	* or moved it.
-	*
-	* @param root the in-place root
-	* @param before the root's nodes, collected before the walk
-	*/
-	const _neutralizeEscapedElements = function _neutralizeEscapedElements(root, before) {
-		const reachable = setCreate();
-		arrayForEach(_collectLiveNodes(root), (node) => {
-			if (_readNodeType(node) === NODE_TYPE.element) setAdd(reachable, node);
-		});
-		arrayForEach(before, (node) => {
-			if (_readNodeType(node) === NODE_TYPE.element && !setHas(reachable, node)) _stripDisallowedAttributes(node);
-		});
-	};
-	/**
-	* Neutralizes everything that left the in-place tree during the call: what
-	* DOMPurify removed, and what hooks or custom elements removed or moved out.
-	*
-	* @param root the in-place root
-	* @param before the root's nodes, collected before the walk
-	* @return true if the root itself was removed
-	*/
-	const _neutralizeDiscarded = function _neutralizeDiscarded(root, before) {
-		let rootRemoved = false;
-		arrayForEach(DOMPurify.removed, (entry) => {
-			if (entry.element) {
-				rootRemoved = rootRemoved || entry.element === root;
-				_neutralizeSubtree(entry.element);
-			}
-		});
-		_neutralizeEscapedElements(root, before);
-		return rootRemoved;
-	};
-	const MAX_UNVISITED_ROUNDS = 8;
-	/**
-	* The walk only moves forward, so a node moved to a position it already
-	* passed is never visited. Give every original node that is still in the
-	* tree but unvisited the normal treatment, hooks included. Nodes created
-	* during the call are left alone. Fails closed if the tree keeps changing.
-	*
-	* @param root the in-place root
-	* @param before the root's nodes, collected before the walk
-	*/
-	const _sanitizeUnvisitedNodes = function _sanitizeUnvisitedNodes(root, before) {
-		const visited = IN_PLACE_VISITED;
-		let original = null;
-		const getOriginal = () => {
-			if (!original) {
-				original = setCreate();
-				arrayForEach(before, (beforeNode) => {
-					setAdd(original, beforeNode);
-				});
-			}
-			return original;
-		};
-		for (let round = 0;; round++) {
-			const live = _collectLiveNodes(root);
-			const containers = [root];
-			let pending = false;
-			arrayForEach(live, (node) => {
-				if (_readNodeType(node) === NODE_TYPE.documentFragment) arrayPush$2(containers, node);
-				else if (!pending && !setHas(visited, node)) pending = setHas(getOriginal(), node);
-			});
-			if (!pending) return;
-			if (round >= MAX_UNVISITED_ROUNDS) throw typeErrorCreate("the tree kept changing during in-place sanitization; refusing to return it");
-			arrayForEach(containers, (container, index) => {
-				_sanitizeUnvisitedIn(container, index > 0, root, getOriginal());
-			});
-		}
-	};
-	/**
-	* One _sanitizeUnvisitedNodes pass over the root or an open shadow root.
-	*
-	* @param container the root or an open shadow root
-	* @param inShadow whether container is a shadow root
-	* @param root the in-place root
-	* @param original the root's nodes collected before the walk, as a set
-	*/
-	const _sanitizeUnvisitedIn = function _sanitizeUnvisitedIn(container, inShadow, root, original) {
-		const iterator = _createNodeIterator(container);
-		let node;
-		while (node = iterator.nextNode()) {
-			if (!setHas(original, node) || setHas(IN_PLACE_VISITED, node)) continue;
-			if (inShadow) _executeHooks(hooks.uponSanitizeShadowNode, node, null);
-			_sanitizeElements(node, root);
-			_sanitizeAttributes(node, root);
-			if (_isDocumentFragment(node.content)) _sanitizeShadowDOM2(node.content);
-		}
-	};
-	/**
-	* Records that _sanitizeElements processed `node`. No-op outside IN_PLACE.
-	*
-	* @param node the node being processed
-	*/
-	const _markVisited = function _markVisited(node) {
-		if (IN_PLACE_VISITED) setAdd(IN_PLACE_VISITED, node);
 	};
 	/**
 	* Patch-linkage attributes (declarative partial updates): `patchsrc`
@@ -2567,37 +2644,40 @@ function createDOMPurify() {
 		if (lcName === "patchsrc") return true;
 		return lcName === "for" && lcTag !== "label" && lcTag !== "output";
 	};
+	const inPlaceTree = createInPlaceSanitizer({
+		getAttributes,
+		getChildNodes,
+		getParentNode,
+		getShadowRoot,
+		removeChild,
+		MutationObserver,
+		readNodeType: _readNodeType,
+		readNodeName: _readNodeName,
+		isDocumentFragment: (value) => _isDocumentFragment(value),
+		stripAttributeNode: _stripAttributeNode,
+		isPatchLinkageAttribute: _isPatchLinkageAttribute,
+		transformCase: (name) => transformCaseFunc(name),
+		isAllowedAttribute: (name) => Boolean(ALLOWED_ATTR[transformCaseFunc(name)]),
+		isSafeForXml: () => SAFE_FOR_XML,
+		getRemoved: () => DOMPurify.removed,
+		createNodeIterator: (root) => _createNodeIterator(root),
+		sanitizeNode(node, root) {
+			_sanitizeNode(node, root);
+		},
+		runShadowNodeHooks(node) {
+			_executeHooks(hooks.uponSanitizeShadowNode, node, null);
+		}
+	});
 	/**
-	* IN_PLACE pre-pass: sever all patch linkage before the walk, so no patch
-	* can fire mid-walk into a part of the tree the walker already passed.
-	* Removes range markers (processing instructions, comments with markup)
-	* and strips linkage attributes. It cannot undo a patch that already fired.
+	* Takes the FORCE_BODY marker out again. Works on the real body: the walk
+	* root is <html> under WHOLE_DOCUMENT, and for DOM input the body may be
+	* replaced by the caller's own.
 	*
-	* TODO: if the shipped feature can patch through `for` on <label>/<output>,
-	* drop that pair here too (see test/declarative-patch-probe.html).
-	*
-	* @param root the in-place root to sweep
+	* @param body the body of the freshly parsed document
 	*/
-	const _neutralizePatchLinkage = function _neutralizePatchLinkage(root) {
-		if (!SAFE_FOR_XML) return;
-		_walkTree(root, (node) => {
-			const nodeType = _readNodeType(node);
-			if (nodeType === NODE_TYPE.processingInstruction || nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, node.data)) {
-				try {
-					remove(node);
-				} catch (_) {}
-				return false;
-			}
-			if (nodeType === NODE_TYPE.element) {
-				const element = node;
-				const lcTag = transformCaseFunc(_readNodeName(node));
-				try {
-					if (element.hasAttribute && element.hasAttribute("patchsrc")) element.removeAttribute("patchsrc");
-					if (element.hasAttribute && element.hasAttribute("for") && _isPatchLinkageAttribute("for", lcTag)) element.removeAttribute("for");
-				} catch (_) {}
-			}
-			return true;
-		});
+	const _removeForceBodyMarker = function _removeForceBodyMarker(body) {
+		const marker = getChildNodes(body)[0];
+		if (marker && stringToLowerCase(_readNodeName(marker)) === "remove") _forceRemove(marker);
 	};
 	/**
 	* _initDocument
@@ -2610,7 +2690,7 @@ function createDOMPurify() {
 		let leadingWhitespace = null;
 		if (FORCE_BODY) dirty = "<remove></remove>" + dirty;
 		else {
-			const matches = stringMatch(dirty, /^[\r\n\t ]+/);
+			const matches = stringMatch(dirty, LEADING_WHITESPACE);
 			leadingWhitespace = matches && matches[0];
 		}
 		if (PARSER_MEDIA_TYPE === "application/xhtml+xml" && NAMESPACE === HTML_NAMESPACE) dirty = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head></head><body>" + dirty + "</body></html>";
@@ -2621,23 +2701,28 @@ function createDOMPurify() {
 		if (!doc || !doc.documentElement) {
 			doc = implementation.createDocument(NAMESPACE, "template", null);
 			try {
-				doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
+				doc.documentElement.innerHTML = dirtyPayload;
 			} catch (_) {}
 		}
 		const body = doc.body || doc.documentElement;
+		if (FORCE_BODY) _removeForceBodyMarker(body);
 		if (dirty && leadingWhitespace) body.insertBefore(document.createTextNode(leadingWhitespace), body.childNodes[0] || null);
 		if (NAMESPACE === HTML_NAMESPACE) return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? "html" : "body")[0];
 		return WHOLE_DOCUMENT ? doc.documentElement : body;
 	};
 	/**
-	* Creates a NodeIterator object that you can use to traverse filtered lists of nodes or elements in a document.
+	* Creates a NodeIterator over `root`. ownerDocument is read through the
+	* cached getter: a form child named "ownerDocument" shadows the direct
+	* read and would make createNodeIterator throw.
 	*
-	* @param root The root element or node to start traversing on.
+	* @param root The node to start traversing on.
+	* @param characterDataOnly whether to skip elements
 	* @return The created NodeIterator
 	*/
 	const _createNodeIterator = function _createNodeIterator(root) {
+		let characterDataOnly = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
 		const doc = getOwnerDocument ? getOwnerDocument(root) : root.ownerDocument;
-		return createNodeIterator.call(doc || root, root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
+		return createNodeIterator.call(doc || root, root, (characterDataOnly ? 0 : NodeFilter.SHOW_ELEMENT) | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
 	};
 	/**
 	* Replace template expression syntax (mustache, ERB, template
@@ -2654,21 +2739,11 @@ function createDOMPurify() {
 		return value;
 	};
 	/**
-	* Strip template-engine expressions ({{...}}, ${...}, <%...%>) from the
-	* character data of an element subtree. Used as the final safety net for
-	* SAFE_FOR_TEMPLATES on every DOM-returning code path so that expressions
-	* which only form after text-node normalization (e.g. fragments split across
-	* stripped elements) cannot survive into a template-evaluating framework.
-	*
-	* Walks text/comment/CDATA/processing-instruction nodes and mutates `.data`
-	* in place rather than round-tripping through innerHTML. This preserves
-	* descendant node references (important for IN_PLACE callers), avoids a
-	* serialize/reparse cycle, and reads literal character data — which means
-	* `<%...%>` in text content matches the ERB regex against its real bytes
-	* instead of the HTML-entity-escaped form innerHTML would produce.
-	*
-	* Attribute values are not visited here; SAFE_FOR_TEMPLATES handling for
-	* attributes is performed during the per-node `_sanitizeAttributes` pass.
+	* Strips template expressions from the character data under `node`,
+	* template contents included. Runs after the walk, since an expression can
+	* also form when a removed element leaves two text nodes adjacent. Works on
+	* the nodes rather than on markup, which keeps node references intact and
+	* sees `<%` unescaped. Attribute values are handled in _sanitizeAttributes.
 	*
 	* @param node The root element whose character data should be scrubbed.
 	*/
@@ -2680,38 +2755,134 @@ function createDOMPurify() {
 			if (_isDocumentFragment(tmpl.content)) _scrubTemplateExpressions2(tmpl.content);
 		});
 	};
+	const TABLE_STRUCTURE = "table,tbody,thead,tfoot,tr,colgroup";
+	const TABLE_REORDERING_PARTS = "caption caption,caption col,caption colgroup,caption tbody,caption td,caption tfoot,caption th,caption thead,caption tr,td caption,td col,td colgroup,td tbody,td td,td tfoot,td th,td thead,td tr,th caption,th col,th colgroup,th tbody,th td,th tfoot,th th,th thead,th tr";
+	const TABLE_CONTENT = addToSet({}, [
+		"caption",
+		"colgroup",
+		"col",
+		"thead",
+		"tbody",
+		"tfoot",
+		"tr",
+		"td",
+		"th",
+		"style",
+		"script",
+		"template"
+	]);
 	/**
-	* _scrubOwnCharacterData
+	* Moves content the HTML parser would foster-parent to where it would put
+	* it: in front of the table. Only a tree the parser did not build, or one
+	* changed after the parse, holds such content. Without this, a reparse
+	* reorders the text and can join fragments that were not neighbours.
 	*
-	* Non-recursive core of _scrubTemplateExpressions: normalize `node` and
-	* strip template expressions from its own character data only. Does not
-	* enter <template>.content or attached shadow roots (NodeIterator never
-	* does). Used by _sanitizeShadowDOM, where every nested template content
-	* and shadow root is already walked - and therefore scrubbed - by its own
-	* recursive _sanitizeShadowDOM call; recursing here as well would rescrub
-	* each nested fragment once per ancestor, which is quadratic in nesting
-	* depth.
+	* @param root The root whose tables should be checked.
+	*/
+	const _fosterTableContent = function _fosterTableContent(root) {
+		var _root$querySelectorAl;
+		if (PARSER_MEDIA_TYPE === "application/xhtml+xml") return;
+		const structures = (_root$querySelectorAl = root.querySelectorAll) === null || _root$querySelectorAl === void 0 ? void 0 : _root$querySelectorAl.call(root, TABLE_STRUCTURE);
+		if (!structures || structures.length === 0) return;
+		arrayForEach(structures, (structure) => {
+			arrayForEach(arraySlice(getChildNodes(structure)), (child) => {
+				const nodeType = _readNodeType(child);
+				if (!(nodeType === NODE_TYPE.text ? regExpTest(NON_WHITESPACE, child.data) : nodeType === NODE_TYPE.element && !TABLE_CONTENT[stringToLowerCase(_readNodeName(child))])) return;
+				let table = structure;
+				while (table && stringToLowerCase(_readNodeName(table)) !== "table") table = table === root ? null : getParentNode(table);
+				const tableParent = table && table !== root ? getParentNode(table) : null;
+				if (tableParent) try {
+					tableParent.insertBefore(child, table);
+				} catch (_) {}
+			});
+		});
+	};
+	/**
+	* Whether a table part sits inside a cell or caption with no table between,
+	* a shape the parser repairs by closing the cell or caption and moving the
+	* text that follows.
+	*
+	* @param root The root whose table nesting should be checked.
+	* @return true if the parser would reorder table content on a reparse
+	*/
+	const _tablePartReorders = function _tablePartReorders(root) {
+		var _root$querySelectorAl2;
+		if (PARSER_MEDIA_TYPE === "application/xhtml+xml") return false;
+		const parts = (_root$querySelectorAl2 = root.querySelectorAll) === null || _root$querySelectorAl2 === void 0 ? void 0 : _root$querySelectorAl2.call(root, TABLE_REORDERING_PARTS);
+		if (!parts || parts.length === 0) return false;
+		let reorders = false;
+		arrayForEach(parts, (part) => {
+			if (reorders) return;
+			const parent = getParentNode(part);
+			const nearest = parent && _readNodeType(parent) === NODE_TYPE.element ? closest(parent, "table,caption,td,th") : null;
+			if (nearest && stringToLowerCase(_readNodeName(nearest)) !== "table") reorders = true;
+		});
+		return reorders;
+	};
+	const MARKER_TAIL_CHARS = "{}%$<";
+	const MARKER_HEAD_CHARS = "{}%>";
+	/**
+	* Whether any two text nodes could complete a marker if reordering brought
+	* them together.
+	*
+	* @param trailing characters ending text nodes
+	* @param leading characters starting text nodes
+	* @return true if a marker pair is possible
+	*/
+	const _mayFormMarker = function _mayFormMarker(trailing, leading) {
+		return stringIndexOf(trailing, "{") !== -1 && stringIndexOf(leading, "{") !== -1 || stringIndexOf(trailing, "}") !== -1 && stringIndexOf(leading, "}") !== -1 || stringIndexOf(trailing, "$") !== -1 && stringIndexOf(leading, "{") !== -1 || stringIndexOf(trailing, "<") !== -1 && stringIndexOf(leading, "%") !== -1 || stringIndexOf(trailing, "%") !== -1 && stringIndexOf(leading, ">") !== -1;
+	};
+	/**
+	* Normalizes `node` and strips template expressions from its own character
+	* data. Template contents and shadow roots are not entered, their own
+	* _sanitizeShadowDOM call scrubs them.
 	*
 	* @param node The root whose own character data should be scrubbed.
 	*/
 	const _scrubOwnCharacterData = function _scrubOwnCharacterData(node) {
+		_fosterTableContent(node);
 		node.normalize();
-		const doc = getOwnerDocument ? getOwnerDocument(node) : node.ownerDocument;
-		const walker = createNodeIterator.call(doc || node, node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_CDATA_SECTION | NodeFilter.SHOW_PROCESSING_INSTRUCTION, null);
+		const walker = _createNodeIterator(node, true);
+		let previousText = null;
+		const trailingHalfNodes = [];
+		let trailingChars = "";
+		let leadingChars = "";
 		let currentNode = walker.nextNode();
 		while (currentNode) {
-			currentNode.data = _stripTemplateExpressions(currentNode.data);
+			let data = currentNode.data;
+			if (regExpTest(NUL, data)) {
+				data = stringReplace(data, NUL, "");
+				currentNode.data = data;
+			}
+			if (regExpTest(TMPL_MARKER, data)) {
+				data = _stripTemplateExpressions(data);
+				currentNode.data = data;
+			}
+			if (data && _readNodeType(currentNode) === NODE_TYPE.text) {
+				const first = data[0];
+				const last = data.slice(-1);
+				if (stringIndexOf(MARKER_TAIL_CHARS, last) !== -1) {
+					trailingChars += last;
+					arrayPush$2(trailingHalfNodes, currentNode);
+				}
+				if (stringIndexOf(MARKER_HEAD_CHARS, first) !== -1) leadingChars += first;
+				if (previousText) {
+					const tail = previousText.data;
+					const boundary = tail[tail.length - 1] + data[0];
+					if (regExpTest(TMPL_MARKER, boundary)) previousText.data = _stripTemplateExpressions(tail + data[0]);
+				}
+				previousText = currentNode;
+			}
 			currentNode = walker.nextNode();
 		}
+		if (_mayFormMarker(trailingChars, leadingChars) && _tablePartReorders(node)) arrayForEach(trailingHalfNodes, (textNode) => {
+			textNode.data = stringReplace(textNode.data, TMPL_MARKER_TRAILING, "");
+		});
 	};
 	/**
-	* _isClobbered
-	*
-	* Detect DOM-clobbering on HTMLFormElement nodes. Form is the only HTML
-	* interface with [LegacyOverrideBuiltIns]; a descendant element with a
-	* `name` attribute matching a prototype property shadows that property
-	* on direct reads. We use this check at the IN_PLACE entry-point and
-	* during attribute sanitization to refuse clobbered forms.
+	* Detects DOM clobbering on a form, the only element whose named children
+	* shadow its own properties. Each probe compares a direct read with what
+	* the property has to be.
 	*
 	* @param element element to check for clobbering attacks
 	* @return true if clobbered, false if safe
@@ -2723,42 +2894,26 @@ function createDOMPurify() {
 		return typeof element.nodeName !== "string" || typeof element.textContent !== "string" || typeof element.removeChild !== "function" || element.attributes !== getAttributes(element) || typeof element.removeAttribute !== "function" || typeof element.removeAttributeNode !== "function" || typeof element.getAttributeNode !== "function" || typeof element.setAttribute !== "function" || typeof element.namespaceURI !== "string" || typeof element.insertBefore !== "function" || typeof element.hasChildNodes !== "function" || element.nodeType !== getNodeType(element) || element.childNodes !== getChildNodes(element);
 	};
 	/**
-	* Checks whether the given value is a DocumentFragment from any realm.
+	* Reads nodeType through the cached getter, so the result holds for nodes
+	* from any realm (GHSA-4w3q-35jp-p934) and cannot be clobbered.
 	*
-	* The realm-independent replacement reads `nodeType` through the cached
-	* Node.prototype getter and compares to the DOCUMENT_FRAGMENT_NODE
-	* constant (11). nodeType is a numeric value resolved from the node's
-	* internal slot, identical across realms for the same kind of node.
-	*
-	* @param value object to check
-	* @return true if value is a DocumentFragment-shaped node from any realm
+	* @param value anything
+	* @return the node type, or null if value is not a DOM node
 	*/
-	const _isDocumentFragment = function _isDocumentFragment(value) {
-		if (!getNodeType || typeof value !== "object" || value === null) return false;
+	const _nodeTypeOf = function _nodeTypeOf(value) {
+		if (!getNodeType || typeof value !== "object" || value === null) return null;
 		try {
-			return getNodeType(value) === NODE_TYPE.documentFragment;
+			const nodeType = getNodeType(value);
+			return typeof nodeType === "number" ? nodeType : null;
 		} catch (_) {
-			return false;
+			return null;
 		}
 	};
-	/**
-	* Checks whether the given object is a DOM node, including nodes that
-	* originate from a different window/realm (e.g. an iframe's
-	* contentDocument). The previous `value instanceof Node` check was
-	* realm-bound: nodes from a different window failed it, causing
-	* sanitize() to silently stringify them and reset IN_PLACE to false,
-	* returning the original node unsanitized. See GHSA-4w3q-35jp-p934.
-	*
-	* @param value object to check whether it's a DOM node
-	* @return true if value is a DOM node from any realm
-	*/
+	const _isDocumentFragment = function _isDocumentFragment(value) {
+		return _nodeTypeOf(value) === NODE_TYPE.documentFragment;
+	};
 	const _isNode = function _isNode(value) {
-		if (!getNodeType || typeof value !== "object" || value === null) return false;
-		try {
-			return typeof getNodeType(value) === "number";
-		} catch (_) {
-			return false;
-		}
+		return _nodeTypeOf(value) !== null;
 	};
 	function _executeHooks(hooks, currentNode, data) {
 		if (hooks.length === 0) return;
@@ -2767,6 +2922,27 @@ function createDOMPurify() {
 		});
 	}
 	/**
+	* Elements in a state the HTML parser never produces: a void element with
+	* children, a text-only element with an element child or, for literal-text
+	* elements, with markup-like text. See VOID_ELEMENTS, LITERAL_TEXT_ELEMENTS
+	* and ESCAPABLE_TEXT_ELEMENTS. Reads textContent, as an XML document
+	* escapes innerHTML. Elements only: a processing instruction's nodeName is
+	* its target and can collide with these names.
+	*
+	* @param currentNode the element to inspect
+	* @param tagName the element's transformCaseFunc'd tag name
+	* @return true if the element must be removed
+	*/
+	const _isMalformedElement = function _isMalformedElement(currentNode, tagName) {
+		const isVoid = Boolean(VOID_ELEMENTS[tagName]);
+		const literal = Boolean(LITERAL_TEXT_ELEMENTS[tagName]);
+		if (!isVoid && !literal && !ESCAPABLE_TEXT_ELEMENTS[tagName]) return false;
+		if (_readNamespaceURI(currentNode) !== HTML_NAMESPACE) return false;
+		if (isVoid) return currentNode.hasChildNodes();
+		if (_isNode(currentNode.firstElementChild)) return true;
+		return literal && typeof currentNode.textContent === "string" && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent);
+	};
+	/**
 	* Structural-threat checks that condemn a node regardless of the
 	* allowlists: mXSS via namespace confusion, risky CSS construction,
 	* processing instructions, markup-bearing comments. Pure predicate;
@@ -2774,13 +2950,15 @@ function createDOMPurify() {
 	*
 	* @param currentNode the node to inspect
 	* @param tagName the node's transformCaseFunc'd tag name
+	* @param nodeType the node's type, read through the cached getter
+	* @param root the current walk root
 	* @return true if the node must be removed
 	*/
-	const _isUnsafeNode = function _isUnsafeNode(currentNode, tagName) {
-		if (SAFE_FOR_XML && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML)) return true;
-		if (SAFE_FOR_XML && LITERAL_TEXT_ELEMENTS[tagName] && _readNodeType(currentNode) === NODE_TYPE.element && _readNamespaceURI(currentNode) === HTML_NAMESPACE && (_isNode(currentNode.firstElementChild) || typeof currentNode.textContent === "string" && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent))) return true;
-		if (currentNode.nodeType === NODE_TYPE.processingInstruction) return true;
-		if (SAFE_FOR_XML && currentNode.nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, currentNode.data)) return true;
+	const _isUnsafeNode = function _isUnsafeNode(currentNode, tagName, nodeType, root) {
+		if (SAFE_FOR_XML && nodeType === NODE_TYPE.element && !(tagName === "body" && getParentNode(currentNode) === root) && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML)) return true;
+		if (SAFE_FOR_XML && nodeType === NODE_TYPE.element && _isMalformedElement(currentNode, tagName)) return true;
+		if (nodeType === NODE_TYPE.processingInstruction) return true;
+		if (SAFE_FOR_XML && nodeType === NODE_TYPE.comment && regExpTest(COMMENT_UNSAFE, currentNode.data)) return true;
 		return false;
 	};
 	/**
@@ -2804,17 +2982,9 @@ function createDOMPurify() {
 		return false;
 	};
 	/**
-	* Handle a node whose tag is forbidden or not allowlisted: keep
-	* allowed custom elements (false return exits _sanitizeElements
-	* early - the namespace and fallback-tag removal checks are
-	* intentionally skipped for kept custom elements), else hoist
-	* content per KEEP_CONTENT and remove.
-	*
-	* A kept custom element is the ONLY case in which this function
-	* returns false, so the caller uses that return value to run the
-	* afterSanitizeElements hook on the kept element and keep the
-	* element-hook lifecycle consistent with normal allowlisted
-	* elements (GHSA-c2j3-45gr-mqc4).
+	* Handles a node whose tag is forbidden or not allowlisted: hoists its
+	* content per KEEP_CONTENT and removes it. The one exception is a custom
+	* element allowed via CUSTOM_ELEMENT_HANDLING, which is kept.
 	*
 	* @param currentNode the disallowed node
 	* @param tagName the node's transformCaseFunc'd tag name
@@ -2825,23 +2995,18 @@ function createDOMPurify() {
 		if (KEEP_CONTENT && !FORBID_CONTENTS[tagName] && !FORBID_CONTENTS[stringToLowerCase(tagName)]) {
 			const parentNode = getParentNode(currentNode);
 			const childNodes = getChildNodes(currentNode);
-			if (childNodes && parentNode) {
+			if (childNodes && parentNode && currentNode !== root) {
 				const childCount = childNodes.length;
-				for (let i = childCount - 1; i >= 0; --i) {
-					const hoisted = currentNode === root ? cloneNode(childNodes[i], true) : childNodes[i];
-					parentNode.insertBefore(hoisted, getNextSibling(currentNode));
-				}
+				for (let i = childCount - 1; i >= 0; --i) parentNode.insertBefore(childNodes[i], getNextSibling(currentNode));
 			}
 		}
 		_forceRemove(currentNode);
 		return true;
 	};
 	/**
-	* Fork a hook-mutable allowlist off its shared binding the first time a
-	* (possibly lazily-installed) uponSanitize* hook is about to see it, so the
-	* hook cannot widen the per-instance default or the setConfig binding by
-	* reference and leak past the call. Returns the set unchanged once it is
-	* already call-local, so repeated calls across elements are idempotent.
+	* Forks an allowlist off its shared binding (the instance default or the
+	* setConfig() capture) before a hook sees it, so a hook's widening stays
+	* within the call. A set that is already call-local is returned as is.
 	*
 	* @param hookList the uponSanitize* hook array for this event
 	* @param set the current ALLOWED_TAGS / ALLOWED_ATTR binding
@@ -2852,7 +3017,7 @@ function createDOMPurify() {
 	*/
 	const _forkSharedAllowlist = function _forkSharedAllowlist(hookList, set, defaultSet, setConfigSet) {
 		if (hookList.length === 0) return set;
-		return set === defaultSet || set === setConfigSet ? clone$4(set) : set;
+		return set === defaultSet || set === setConfigSet ? cloneSet(set) : set;
 	};
 	/**
 	* A hook may have detached the node it was called for. If so, treat it as
@@ -2865,7 +3030,8 @@ function createDOMPurify() {
 	*/
 	const _handleHookDetachedNode = function _handleHookDetachedNode(currentNode, root) {
 		if (currentNode === root || getParentNode(currentNode) !== null) return false;
-		if (IN_PLACE) _neutralizeSubtree(currentNode);
+		if (IN_PLACE) inPlaceTree.neutralizeSubtree(currentNode);
+		inPlaceTree.unmarkVisited(currentNode);
 		return true;
 	};
 	/**
@@ -2878,7 +3044,7 @@ function createDOMPurify() {
 	* @return true if node was killed, false if left alive
 	*/
 	const _sanitizeElements = function _sanitizeElements(currentNode, root) {
-		_markVisited(currentNode);
+		inPlaceTree.markVisited(currentNode);
 		_executeHooks(hooks.beforeSanitizeElements, currentNode, null);
 		if (_handleHookDetachedNode(currentNode, root)) return true;
 		if (_isClobbered(currentNode)) {
@@ -2886,25 +3052,19 @@ function createDOMPurify() {
 			return true;
 		}
 		const tagName = transformCaseFunc(_readNodeName(currentNode));
+		const nodeType = _readNodeType(currentNode);
 		ALLOWED_TAGS = _forkSharedAllowlist(hooks.uponSanitizeElement, ALLOWED_TAGS, DEFAULT_ALLOWED_TAGS, SET_CONFIG_ALLOWED_TAGS);
 		_executeHooks(hooks.uponSanitizeElement, currentNode, {
 			tagName,
 			allowedTags: ALLOWED_TAGS
 		});
 		if (_handleHookDetachedNode(currentNode, root)) return true;
-		if (_isUnsafeNode(currentNode, tagName)) {
+		if (_isUnsafeNode(currentNode, tagName, nodeType, root)) {
 			_forceRemove(currentNode);
 			return true;
 		}
-		if (FORBID_TAGS[tagName] || !(EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(tagName)) && !ALLOWED_TAGS[tagName]) {
-			const removed = _sanitizeDisallowedNode(currentNode, tagName, root);
-			if (removed === false) {
-				_executeHooks(hooks.afterSanitizeElements, currentNode, null);
-				if (_handleHookDetachedNode(currentNode, root)) return true;
-			}
-			return removed;
-		}
-		if (_readNodeType(currentNode) === NODE_TYPE.element && !_checkValidNamespace(currentNode)) {
+		if ((FORBID_TAGS[tagName] || !ALLOWED_TAGS[tagName] && !(extraTagCheck && extraTagCheck(tagName))) && _sanitizeDisallowedNode(currentNode, tagName, root)) return true;
+		if (nodeType === NODE_TYPE.element && !_checkValidNamespace(currentNode)) {
 			_forceRemove(currentNode);
 			return true;
 		}
@@ -2912,9 +3072,10 @@ function createDOMPurify() {
 			_forceRemove(currentNode);
 			return true;
 		}
-		if (SAFE_FOR_TEMPLATES && currentNode.nodeType === NODE_TYPE.text) {
-			const content = _stripTemplateExpressions(currentNode.textContent);
-			if (currentNode.textContent !== content) {
+		if (SAFE_FOR_TEMPLATES && nodeType === NODE_TYPE.text) {
+			const text = currentNode.textContent;
+			const content = _stripTemplateExpressions(text);
+			if (text !== content) {
 				arrayPush$2(DOMPurify.removed, { element: currentNode.cloneNode() });
 				currentNode.textContent = content;
 			}
@@ -2934,14 +3095,14 @@ function createDOMPurify() {
 		if (FORBID_ATTR[lcName]) return false;
 		if (_isPatchLinkageAttribute(lcName, lcTag)) return false;
 		if (SANITIZE_DOM && (lcName === "id" || lcName === "name") && (value in document || value in formElement)) return false;
-		const nameIsPermitted = ALLOWED_ATTR[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag);
 		if (ALLOW_DATA_ATTR && regExpTest(DATA_ATTR$1, lcName)) return true;
 		if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName)) return true;
-		if (!nameIsPermitted) return _isBasicCustomElement(lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName, lcTag) || lcName === "is" && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value);
+		if (!(ALLOWED_ATTR[lcName] || extraAttrCheck && extraAttrCheck(lcName, lcTag))) return _isBasicCustomElement(lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName, lcTag) || lcName === "is" && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value);
 		if (URI_SAFE_ATTRIBUTES[lcName]) return true;
-		if (regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE$1, ""))) return true;
+		const compactValue = stringReplace(value, ATTR_WHITESPACE$1, "");
+		if (regExpTest(IS_ALLOWED_URI$1, compactValue)) return true;
 		if ((lcName === "src" || lcName === "xlink:href" || lcName === "href") && lcTag !== "script" && stringIndexOf(value, "data:") === 0 && DATA_URI_TAGS[lcTag]) return true;
-		if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, stringReplace(value, ATTR_WHITESPACE$1, ""))) return true;
+		if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, compactValue)) return true;
 		return !value;
 	};
 	const RESERVED_CUSTOM_ELEMENT_NAMES = addToSet({}, [
@@ -2985,21 +3146,8 @@ function createDOMPurify() {
 		return value;
 	};
 	/**
-	* Write a modified attribute value back onto the element. On
-	* success, re-probe for clobbering introduced by the new value and
-	* remove the element when found; otherwise, when this writeback is the
-	* recreate half of the SANITIZE_NAMED_PROPS remove-and-recreate, pop the
-	* removal entry that path recorded so it does not show as removed. On
-	* failure, remove the attribute instead.
-	*
-	* Returns true only on a clean write (the value was set and the new value
-	* introduced no clobbering). The caller uses that, together with its own
-	* knowledge of whether this attribute pushed a DOMPurify.removed record, to
-	* decide whether to pop that record. The pop must happen ONLY for the
-	* named-prop remove-and-recreate; popping on any other value change (trim,
-	* template scrubbing, Trusted Types) would consume an unrelated _forceRemove
-	* subtree-cleanup record and let that detached subtree keep a live event
-	* handler through the IN_PLACE neutralization pass (SO-001).
+	* Writes a changed attribute value back. If the new value clobbers, the
+	* element is removed; if the write fails, the attribute is.
 	*
 	* @param currentNode the element carrying the attribute
 	* @param name the attribute name as present on the element
@@ -3022,20 +3170,17 @@ function createDOMPurify() {
 		}
 	};
 	/**
-	* _isUnsafeAttributeValue
-	*
-	* Value-based attribute checks that the attribute walk applies before any
-	* hook can force-keep an attribute, shared with the public
-	* isValidAttribute() so that it never approves a value sanitize() would
-	* strip.
+	* Value checks that apply before a hook can force-keep an attribute. Also
+	* used by isValidAttribute(), so it never approves a value that sanitize()
+	* would strip.
 	*
 	* @param name the attribute name as found on the node (case preserved)
 	* @param value the attribute value
 	* @returns true if the attribute must be removed because of its value
 	*/
 	const _isUnsafeAttributeValue = function _isUnsafeAttributeValue(name, value) {
-		if (SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i, value)) return true;
-		return stringToLowerCase(name) === "attributename" && stringMatch(value, "href") !== null;
+		if (SAFE_FOR_XML && regExpTest(ATTR_VALUE_BREAKOUT, value)) return true;
+		return stringToLowerCase(name) === "attributename" && stringIndexOf(value, "href") !== -1;
 	};
 	/**
 	* _sanitizeAttributes
@@ -3051,7 +3196,7 @@ function createDOMPurify() {
 	const _sanitizeAttributes = function _sanitizeAttributes(currentNode, root) {
 		_executeHooks(hooks.beforeSanitizeAttributes, currentNode, null);
 		if (_handleHookDetachedNode(currentNode, root)) return;
-		const attributes = currentNode.attributes;
+		const attributes = _readAttributes(currentNode);
 		if (!attributes || _isClobbered(currentNode)) return;
 		ALLOWED_ATTR = _forkSharedAllowlist(hooks.uponSanitizeAttribute, ALLOWED_ATTR, DEFAULT_ALLOWED_ATTR, SET_CONFIG_ALLOWED_ATTR);
 		const hookEvent = {
@@ -3062,9 +3207,10 @@ function createDOMPurify() {
 			forceKeepAttr: void 0
 		};
 		let l = attributes.length;
-		const lcTag = transformCaseFunc(currentNode.nodeName);
+		const lcTag = transformCaseFunc(_readNodeName(currentNode));
 		while (l--) {
 			const attr = attributes[l];
+			if (!attr) continue;
 			const name = attr.name, namespaceURI = attr.namespaceURI, attrValue = attr.value;
 			const lcName = transformCaseFunc(name);
 			const initValue = attrValue;
@@ -3108,27 +3254,64 @@ function createDOMPurify() {
 		_handleHookDetachedNode(currentNode, root);
 	};
 	/**
+	* Sanitizes one node: the node itself, its attributes and, for a
+	* template, its content.
+	*
+	* @param node the node to sanitize
+	* @param root the current walk root
+	*/
+	const _sanitizeNode = function _sanitizeNode(node, root) {
+		_sanitizeElements(node, root);
+		_sanitizeAttributes(node, root);
+		if (_isDocumentFragment(node.content)) _sanitizeShadowDOM2(node.content);
+	};
+	/**
+	* The engine copies the selected <option> into <selectedcontent>, and
+	* copies it again whenever the walk changes the selection, e.g. by removing
+	* a wrapper around the option. A copy made after the walk passed
+	* <selectedcontent> holds whatever the option held at that moment, so
+	* every surviving copy gets a pass of its own once the walk is done.
+	* Nothing to do unless a configuration allows the element; IN_PLACE has
+	* its own handling, see in-place.ts.
+	*
+	* @param root the walk root or a template's content
+	*/
+	const _sanitizeMirrorCopies = function _sanitizeMirrorCopies(root) {
+		var _root$querySelectorAl3;
+		if (!ALLOWED_TAGS.selectedcontent && !extraTagCheck) return;
+		const mirrors = (_root$querySelectorAl3 = root.querySelectorAll) === null || _root$querySelectorAl3 === void 0 ? void 0 : _root$querySelectorAl3.call(root, "selectedcontent");
+		if (!mirrors || mirrors.length === 0) return;
+		arrayForEach(arraySlice(mirrors), (mirror) => {
+			const iterator = _createNodeIterator(mirror);
+			let node = iterator.nextNode();
+			while (node = iterator.nextNode()) _sanitizeNode(node, mirror);
+		});
+	};
+	const _isSanitizedShadowRoot = function _isSanitizedShadowRoot(shadowRoot) {
+		return SANITIZED_SHADOW_ROOTS !== null && setHas(SANITIZED_SHADOW_ROOTS, shadowRoot);
+	};
+	/**
 	* _sanitizeShadowDOM
 	*
 	* @param fragment to iterate over recursively
 	*/
 	const _sanitizeShadowDOM2 = function _sanitizeShadowDOM(fragment) {
+		if (SANITIZED_SHADOW_ROOTS) setAdd(SANITIZED_SHADOW_ROOTS, fragment);
 		let shadowNode = null;
 		const shadowIterator = _createNodeIterator(fragment);
 		_executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null);
 		while (shadowNode = shadowIterator.nextNode()) {
 			_executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null);
-			_sanitizeElements(shadowNode, fragment);
-			_sanitizeAttributes(shadowNode, fragment);
-			if (_isDocumentFragment(shadowNode.content)) _sanitizeShadowDOM2(shadowNode.content);
+			_sanitizeNode(shadowNode, fragment);
 			if (_readNodeType(shadowNode) === NODE_TYPE.element) {
 				const innerSr = getShadowRoot(shadowNode);
-				if (_isDocumentFragment(innerSr)) {
+				if (_isDocumentFragment(innerSr) && !_isSanitizedShadowRoot(innerSr)) {
 					_sanitizeAttachedShadowRoots(innerSr);
 					_sanitizeShadowDOM2(innerSr);
 				}
 			}
 		}
+		_sanitizeMirrorCopies(fragment);
 		if (SAFE_FOR_TEMPLATES) _scrubOwnCharacterData(fragment);
 		_executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
 	};
@@ -3147,7 +3330,7 @@ function createDOMPurify() {
 		while (stack.length > 0) {
 			const item = stack.pop();
 			if (item.shadow) {
-				_sanitizeShadowDOM2(item.shadow);
+				if (!_isSanitizedShadowRoot(item.shadow)) _sanitizeShadowDOM2(item.shadow);
 				continue;
 			}
 			const node = item.node;
@@ -3179,14 +3362,13 @@ function createDOMPurify() {
 			}
 		}
 	};
-	DOMPurify.sanitize = function(dirty) {
+	const _sanitize = function _sanitize(dirty) {
 		let cfg = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
 		let body = null;
 		let importedNode = null;
 		let currentNode = null;
 		let returnNode = null;
-		IS_EMPTY_INPUT = !dirty;
-		if (IS_EMPTY_INPUT) dirty = "<!-->";
+		if (!dirty) dirty = "";
 		if (typeof dirty !== "string" && !_isNode(dirty)) {
 			dirty = stringifyValue(dirty);
 			if (typeof dirty !== "string") throw typeErrorCreate("dirty is not a string, aborting");
@@ -3196,62 +3378,66 @@ function createDOMPurify() {
 			ALLOWED_TAGS = SET_CONFIG_ALLOWED_TAGS;
 			ALLOWED_ATTR = SET_CONFIG_ALLOWED_ATTR;
 		} else _parseConfig(cfg);
-		if (hooks.uponSanitizeElement.length > 0 || hooks.uponSanitizeAttribute.length > 0) ALLOWED_TAGS = clone$4(ALLOWED_TAGS);
-		if (hooks.uponSanitizeAttribute.length > 0) ALLOWED_ATTR = clone$4(ALLOWED_ATTR);
+		ACTIVE_CONFIG = CONFIG;
 		DOMPurify.removed = [];
 		const inPlace = IN_PLACE && typeof dirty !== "string" && _isNode(dirty);
 		let inPlaceNodes = [];
-		const outerVisited = IN_PLACE_VISITED;
+		const outerTracking = inPlaceTree.saveTracking();
+		SANITIZED_SHADOW_ROOTS = _isNode(dirty) ? setCreate() : null;
 		if (inPlace) {
-			_neutralizePatchLinkage(dirty);
+			inPlaceTree.neutralizePatchLinkage(dirty);
+			inPlaceNodes = inPlaceTree.collectLiveNodes(dirty);
 			const nn = _readNodeName(dirty);
 			if (typeof nn === "string") {
 				const tagName = transformCaseFunc(nn);
 				if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
-					_neutralizeRoot(dirty);
+					inPlaceTree.failClosed(dirty, inPlaceNodes);
 					throw typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
 				}
 			}
 			if (_isClobbered(dirty)) {
-				_neutralizeRoot(dirty);
+				inPlaceTree.failClosed(dirty, inPlaceNodes);
 				throw typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
 			}
-			inPlaceNodes = _collectLiveNodes(dirty);
-			IN_PLACE_VISITED = setCreate();
+			inPlaceTree.startTracking();
 		} else if (_isNode(dirty)) {
 			body = _initDocument("<!---->");
-			importedNode = body.ownerDocument.importNode(dirty, true);
-			if (importedNode.nodeType === NODE_TYPE.element && importedNode.nodeName === "BODY") body = importedNode;
-			else if (importedNode.nodeName === "HTML") body = importedNode;
-			else body.appendChild(importedNode);
+			const scratchDocument = body.ownerDocument;
+			importedNode = scratchDocument.importNode(dirty, true);
+			const isHtmlElement = importedNode.nodeType === NODE_TYPE.element && _readNamespaceURI(importedNode) === HTML_NAMESPACE;
+			if (isHtmlElement && scratchDocument.body && importedNode.nodeName === "BODY") {
+				scratchDocument.documentElement.replaceChild(importedNode, scratchDocument.body);
+				body = importedNode;
+			} else if (isHtmlElement && importedNode.nodeName === "HTML") {
+				scratchDocument.replaceChild(importedNode, scratchDocument.documentElement);
+				body = importedNode;
+			} else body.appendChild(importedNode);
 			_sanitizeAttachedShadowRoots(body);
 		} else {
-			if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && dirty.indexOf("<") === -1) return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(dirty) : dirty;
+			if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && dirty.indexOf("<") === -1) return _signOutput(dirty);
 			body = _initDocument(dirty);
 			if (!body) return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : "";
 		}
-		if (body && FORCE_BODY) _forceRemove(body.firstChild);
 		const walkRoot = inPlace ? dirty : body;
+		let mirrorObserver = null;
 		try {
-			if (inPlace) _sanitizeAttachedShadowRoots(dirty);
-			const nodeIterator = _createNodeIterator(walkRoot);
-			while (currentNode = nodeIterator.nextNode()) {
-				_sanitizeElements(currentNode, walkRoot);
-				_sanitizeAttributes(currentNode, walkRoot);
-				if (_isDocumentFragment(currentNode.content)) _sanitizeShadowDOM2(currentNode.content);
-			}
-			if (inPlace) _sanitizeUnvisitedNodes(dirty, inPlaceNodes);
-		} catch (error) {
 			if (inPlace) {
-				_neutralizeRoot(dirty);
-				_neutralizeDiscarded(dirty, inPlaceNodes);
+				mirrorObserver = inPlaceTree.observeMirrorTargets(inPlaceNodes);
+				_sanitizeAttachedShadowRoots(dirty);
 			}
+			const nodeIterator = _createNodeIterator(walkRoot);
+			while (currentNode = nodeIterator.nextNode()) _sanitizeNode(currentNode, walkRoot);
+			if (inPlace) inPlaceTree.sanitizeUnvisitedNodes(dirty, inPlaceNodes);
+			else _sanitizeMirrorCopies(body);
+		} catch (error) {
+			if (inPlace) inPlaceTree.failClosed(dirty, inPlaceNodes);
 			throw error;
 		} finally {
-			IN_PLACE_VISITED = outerVisited;
+			if (mirrorObserver) inPlaceTree.neutralizeMirrorCopies(mirrorObserver);
+			inPlaceTree.restoreTracking(outerTracking);
 		}
 		if (inPlace) {
-			if (_neutralizeDiscarded(dirty, inPlaceNodes)) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
+			if (inPlaceTree.neutralizeDiscarded(dirty, inPlaceNodes)) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
 			if (SAFE_FOR_TEMPLATES) _scrubTemplateExpressions2(dirty);
 			return dirty;
 		}
@@ -3264,10 +3450,31 @@ function createDOMPurify() {
 			if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmode) returnNode = importNode.call(originalDocument, returnNode, true);
 			return returnNode;
 		}
+		if (SAFE_FOR_TEMPLATES) _scrubOwnCharacterData(body);
 		let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
 		if (WHOLE_DOCUMENT && ALLOWED_TAGS["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name)) serializedHTML = "<!DOCTYPE " + body.ownerDocument.doctype.name + ">\n" + serializedHTML;
-		if (SAFE_FOR_TEMPLATES) serializedHTML = _stripTemplateExpressions(serializedHTML);
-		return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(serializedHTML) : serializedHTML;
+		return _signOutput(serializedHTML);
+	};
+	DOMPurify.sanitize = function(dirty) {
+		let cfg = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+		const outerConfig = ACTIVE_CONFIG;
+		const outerTags = ALLOWED_TAGS;
+		const outerAttr = ALLOWED_ATTR;
+		const outerRemoved = DOMPurify.removed;
+		const outerShadowRoots = SANITIZED_SHADOW_ROOTS;
+		ACTIVE_CONFIG = null;
+		try {
+			return _sanitize(dirty, cfg);
+		} finally {
+			ACTIVE_CONFIG = outerConfig;
+			SANITIZED_SHADOW_ROOTS = outerShadowRoots;
+			if (outerConfig) {
+				if (!SET_CONFIG) _parseConfig(outerConfig);
+				ALLOWED_TAGS = outerTags;
+				ALLOWED_ATTR = outerAttr;
+				DOMPurify.removed = outerRemoved;
+			}
+		}
 	};
 	DOMPurify.setConfig = function() {
 		let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
@@ -20032,7 +20239,7 @@ function requireDist () {
 
 var distExports = requireDist();
 
-//#region src/compat/predicate/isArray.ts
+// src/compat/predicate/isArray.ts
 /**
 * Checks if the given value is an array.
 *
@@ -20057,7 +20264,7 @@ function isArray$2(value) {
 	return Array.isArray(value);
 }
 
-//#region src/compat/predicate/isPlainObject.ts
+// src/compat/predicate/isPlainObject.ts
 /**
 * Checks if a given value is a plain object.
 *
@@ -20085,9 +20292,10 @@ function isPlainObject$1(object) {
 	if (object == null) return false;
 	if (Object.getPrototypeOf(object) === null) return true;
 	if (Object.prototype.toString.call(object) !== "[object Object]") {
+		var _Object$getOwnPropert;
 		const tag = object[Symbol.toStringTag];
 		if (tag == null) return false;
-		if (!Object.getOwnPropertyDescriptor(object, Symbol.toStringTag)?.writable) return false;
+		if (!((_Object$getOwnPropert = Object.getOwnPropertyDescriptor(object, Symbol.toStringTag)) === null || _Object$getOwnPropert === void 0 ? void 0 : _Object$getOwnPropert.writable)) return false;
 		return object.toString() === `[object ${tag}]`;
 	}
 	let proto = object;
@@ -20095,89 +20303,7 @@ function isPlainObject$1(object) {
 	return Object.getPrototypeOf(object) === proto;
 }
 
-//#region src/function/noop.ts
-/**
-* A no-operation function that does nothing.
-* This can be used as a placeholder or default function.
-*
-* @example
-* noop(); // Does nothing
-*
-* @returns This function does not return anything.
-*/
-function noop$4() {}
-
-//#region src/compat/_internal/getSymbols.ts
-function getSymbols$2(object) {
-	return Object.getOwnPropertySymbols(object).filter((symbol) => Object.prototype.propertyIsEnumerable.call(object, symbol));
-}
-
-//#region src/compat/_internal/getTag.ts
-/**
-* Gets the `toStringTag` of `value`.
-*
-* @private
-* @param {T} value The value to query.
-* @returns {string} Returns the `Object.prototype.toString.call` result.
-*/
-function getTag$2(value) {
-	if (value == null) return value === void 0 ? "[object Undefined]" : "[object Null]";
-	return Object.prototype.toString.call(value);
-}
-
-//#region src/compat/_internal/tags.ts
-const regexpTag$5 = "[object RegExp]";
-const stringTag$5 = "[object String]";
-const numberTag$5 = "[object Number]";
-const booleanTag = "[object Boolean]";
-const argumentsTag = "[object Arguments]";
-const symbolTag$5 = "[object Symbol]";
-const dateTag$5 = "[object Date]";
-const mapTag$8 = "[object Map]";
-const setTag$8 = "[object Set]";
-const arrayTag$4 = "[object Array]";
-const arrayBufferTag$5 = "[object ArrayBuffer]";
-const objectTag$6 = "[object Object]";
-const dataViewTag$6 = "[object DataView]";
-const uint8ArrayTag = "[object Uint8Array]";
-const uint8ClampedArrayTag = "[object Uint8ClampedArray]";
-const uint16ArrayTag = "[object Uint16Array]";
-const uint32ArrayTag = "[object Uint32Array]";
-const int8ArrayTag = "[object Int8Array]";
-const int16ArrayTag = "[object Int16Array]";
-const int32ArrayTag = "[object Int32Array]";
-const float32ArrayTag = "[object Float32Array]";
-const float64ArrayTag = "[object Float64Array]";
-
-//#region src/_internal/globalThis.ts
-const globalThis_ = typeof globalThis === "object" && globalThis || typeof window === "object" && window || typeof self === "object" && self || typeof global === "object" && global || (function() {
-	return this;
-})();
-
-//#region src/predicate/isBuffer.ts
-/**
-* Checks if the given value is a Buffer instance.
-*
-* This function tests whether the provided value is an instance of Buffer.
-* It returns `true` if the value is a Buffer, and `false` otherwise.
-*
-* This function can also serve as a type predicate in TypeScript, narrowing the type of the argument to `Buffer`.
-*
-* @param x - The value to check if it is a Buffer.
-* @returns Returns `true` if `x` is a Buffer, else `false`.
-*
-* @example
-* const buffer = Buffer.from("test");
-* console.log(isBuffer(buffer)); // true
-*
-* const notBuffer = "not a buffer";
-* console.log(isBuffer(notBuffer)); // false
-*/
-function isBuffer$2(x) {
-	return typeof globalThis_.Buffer !== "undefined" && globalThis_.Buffer.isBuffer(x);
-}
-
-//#region src/predicate/isLength.ts
+// src/predicate/isLength.ts
 /**
 * Checks if a given value is a valid length.
 *
@@ -20203,7 +20329,7 @@ function isLength$2(value) {
 	return Number.isSafeInteger(value) && value >= 0;
 }
 
-//#region src/compat/predicate/isArrayLike.ts
+// src/compat/predicate/isArrayLike.ts
 /**
 * Checks if `value` is array-like.
 *
@@ -20222,11 +20348,11 @@ function isArrayLike$2(value) {
 	return value != null && typeof value !== "function" && isLength$2(value.length);
 }
 
-//#region src/_internal/isUnsafeProperty.ts
+// src/_internal/isUnsafeProperty.ts
 /**
 * Checks if a property key is unsafe to access or copy directly.
 *
-* This function is used in functions like `get`, `unset`, and `merge` to prevent
+* This function is used in functions like `get` and `merge` to prevent
 * prototype pollution attacks by identifying `__proto__`, which modifies the object's
 * prototype chain. `constructor` and `prototype` stay accessible here because lodash
 * keeps reads of them unrestricted; write paths use `isUnsafeToWriteProperty` instead,
@@ -20240,7 +20366,20 @@ function isUnsafeProperty(key) {
 	return key === "__proto__";
 }
 
-//#region src/predicate/isPrimitive.ts
+// src/compat/_internal/hasOwn.ts
+const hasOwnProperty$h = Object.prototype.hasOwnProperty;
+/**
+* Checks if `key` is an own property of `object`, like `Object.hasOwn`, which is not available on ES2015 engines.
+*
+* @param object - The object to inspect.
+* @param key - The key to check.
+* @returns `true` if `key` is an own property of `object`, otherwise `false`.
+*/
+function hasOwn(object, key) {
+	return hasOwnProperty$h.call(object, key);
+}
+
+// src/predicate/isPrimitive.ts
 /**
 * Checks whether a value is a JavaScript primitive.
 * JavaScript primitives include null, undefined, strings, numbers, booleans, symbols, and bigints.
@@ -20266,7 +20405,95 @@ function isPrimitive(value) {
 	return value == null || typeof value !== "object" && typeof value !== "function";
 }
 
-//#region src/predicate/isTypedArray.ts
+// src/compat/_internal/getTag.ts
+/**
+* Gets the `toStringTag` of `value`.
+*
+* @private
+* @param {T} value The value to query.
+* @returns {string} Returns the `Object.prototype.toString.call` result.
+*/
+function getTag$2(value) {
+	if (value == null) return value === void 0 ? "[object Undefined]" : "[object Null]";
+	return Object.prototype.toString.call(value);
+}
+
+// src/compat/_internal/tags.ts
+const regexpTag$5 = "[object RegExp]";
+const stringTag$5 = "[object String]";
+const numberTag$5 = "[object Number]";
+const booleanTag = "[object Boolean]";
+const argumentsTag = "[object Arguments]";
+const symbolTag$5 = "[object Symbol]";
+const dateTag$5 = "[object Date]";
+const mapTag$8 = "[object Map]";
+const setTag$8 = "[object Set]";
+const arrayTag$4 = "[object Array]";
+const arrayBufferTag$5 = "[object ArrayBuffer]";
+const objectTag$6 = "[object Object]";
+const dataViewTag$6 = "[object DataView]";
+const uint8ArrayTag = "[object Uint8Array]";
+const uint8ClampedArrayTag = "[object Uint8ClampedArray]";
+const uint16ArrayTag = "[object Uint16Array]";
+const uint32ArrayTag = "[object Uint32Array]";
+const int8ArrayTag = "[object Int8Array]";
+const int16ArrayTag = "[object Int16Array]";
+const int32ArrayTag = "[object Int32Array]";
+const float32ArrayTag = "[object Float32Array]";
+const float64ArrayTag = "[object Float64Array]";
+
+// src/_internal/globalThis.ts
+const globalThis_ = typeof globalThis === "object" && globalThis || typeof window === "object" && window || typeof self === "object" && self || typeof global === "object" && global || (function() {
+	return this;
+})();
+
+// src/predicate/isBuffer.ts
+/**
+* Checks if the given value is a Buffer instance.
+*
+* This function tests whether the provided value is an instance of Buffer.
+* It returns `true` if the value is a Buffer, and `false` otherwise.
+*
+* This function can also serve as a type predicate in TypeScript, narrowing the type of the argument to `Buffer`.
+*
+* @param x - The value to check if it is a Buffer.
+* @returns Returns `true` if `x` is a Buffer, else `false`.
+*
+* @example
+* const buffer = Buffer.from("test");
+* console.log(isBuffer(buffer)); // true
+*
+* const notBuffer = "not a buffer";
+* console.log(isBuffer(notBuffer)); // false
+*/
+function isBuffer$3(x) {
+	return typeof globalThis_.Buffer !== "undefined" && globalThis_.Buffer.isBuffer(x);
+}
+
+// src/compat/predicate/isBuffer.ts
+/**
+* Checks if the given value is a Buffer instance.
+*
+* This function tests whether the provided value is an instance of Buffer.
+* It returns `true` if the value is a Buffer, and `false` otherwise.
+*
+* This function can also serve as a type predicate in TypeScript, narrowing the type of the argument to `Buffer`.
+*
+* @param x - The value to check if it is a Buffer.
+* @returns Returns `true` if `x` is a Buffer, else `false`.
+*
+* @example
+* const buffer = Buffer.from("test");
+* console.log(isBuffer(buffer)); // true
+*
+* const notBuffer = "not a buffer";
+* console.log(isBuffer(notBuffer)); // false
+*/
+function isBuffer$2(x) {
+	return isBuffer$3(x);
+}
+
+// src/predicate/isTypedArray.ts
 /**
 * Checks if a value is a TypedArray.
 * @param x The value to check.
@@ -20286,183 +20513,32 @@ function isTypedArray$3(x) {
 	return ArrayBuffer.isView(x) && !(x instanceof DataView);
 }
 
-//#region src/object/cloneDeepWith.ts
+// src/compat/predicate/isTypedArray.ts
 /**
-* Deeply clones the given object.
-*
-* You can customize the deep cloning process using the `cloneValue` function.
-* The function takes the current value `value`, the property name `key`, and the entire object `obj` as arguments.
-* If the function returns a value, that value is used;
-* if it returns `undefined`, the default cloning method is used.
-*
-* @template T - The type of the object.
-* @param obj - The object to clone.
-* @param [cloneValue] - A function to customize the cloning process.
-* @returns A deep clone of the given object.
+* Checks if a value is a TypedArray.
+* @param x The value to check.
+* @returns Returns true if `x` is a TypedArray, false otherwise.
 *
 * @example
-* // Clone a primitive value
-* const num = 29;
-* const clonedNum = cloneDeepWith(num);
-* console.log(clonedNum); // 29
-* console.log(clonedNum === num); // true
+* const arr = new Uint8Array([1, 2, 3]);
+* isTypedArray(arr); // true
 *
-* @example
-* // Clone an object with a customizer
-* const obj = { a: 1, b: 2 };
-* const clonedObj = cloneDeepWith(obj, (value) => {
-*   if (typeof value === 'number') {
-*     return value * 2; // Double the number
-*   }
-* });
-* console.log(clonedObj); // { a: 2, b: 4 }
-* console.log(clonedObj === obj); // false
+* const regularArray = [1, 2, 3];
+* isTypedArray(regularArray); // false
 *
-* @example
-* // Clone an array with a customizer
-* const arr = [1, 2, 3];
-* const clonedArr = cloneDeepWith(arr, (value) => {
-*   if (typeof value === 'number') {
-*     return value + 1; // Increment each number
-*   }
-* });
-* console.log(clonedArr); // [2, 3, 4]
-* console.log(clonedArr === arr); // false
+* const buffer = new ArrayBuffer(16);
+* isTypedArray(buffer); // false
 */
-function cloneDeepWith$1(obj, cloneValue) {
-	return cloneDeepWithImpl(obj, void 0, obj, /* @__PURE__ */ new Map(), cloneValue);
-}
-function cloneDeepWithImpl(valueToClone, keyToClone, objectToClone, stack = /* @__PURE__ */ new Map(), cloneValue = void 0) {
-	const cloned = cloneValue?.(valueToClone, keyToClone, objectToClone, stack);
-	if (cloned !== void 0) return cloned;
-	if (isPrimitive(valueToClone)) return valueToClone;
-	if (stack.has(valueToClone)) return stack.get(valueToClone);
-	if (Array.isArray(valueToClone)) {
-		const result = new Array(valueToClone.length);
-		stack.set(valueToClone, result);
-		for (let i = 0; i < valueToClone.length; i++) result[i] = cloneDeepWithImpl(valueToClone[i], i, objectToClone, stack, cloneValue);
-		if (Object.hasOwn(valueToClone, "index")) result.index = valueToClone.index;
-		if (Object.hasOwn(valueToClone, "input")) result.input = valueToClone.input;
-		return result;
-	}
-	if (valueToClone instanceof Date) return new Date(valueToClone.getTime());
-	if (valueToClone instanceof RegExp) {
-		const result = new RegExp(valueToClone.source, valueToClone.flags);
-		result.lastIndex = valueToClone.lastIndex;
-		return result;
-	}
-	if (valueToClone instanceof Map) {
-		const result = /* @__PURE__ */ new Map();
-		stack.set(valueToClone, result);
-		for (const [key, value] of valueToClone) result.set(key, cloneDeepWithImpl(value, key, objectToClone, stack, cloneValue));
-		return result;
-	}
-	if (valueToClone instanceof Set) {
-		const result = /* @__PURE__ */ new Set();
-		stack.set(valueToClone, result);
-		for (const value of valueToClone) result.add(cloneDeepWithImpl(value, void 0, objectToClone, stack, cloneValue));
-		return result;
-	}
-	if (isBuffer$2(valueToClone)) return valueToClone.subarray();
-	if (isTypedArray$3(valueToClone)) {
-		const result = new (Object.getPrototypeOf(valueToClone)).constructor(valueToClone.length);
-		stack.set(valueToClone, result);
-		for (let i = 0; i < valueToClone.length; i++) result[i] = cloneDeepWithImpl(valueToClone[i], i, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (valueToClone instanceof ArrayBuffer || typeof SharedArrayBuffer !== "undefined" && valueToClone instanceof SharedArrayBuffer) return valueToClone.slice(0);
-	if (valueToClone instanceof DataView) {
-		const result = new DataView(valueToClone.buffer.slice(0), valueToClone.byteOffset, valueToClone.byteLength);
-		stack.set(valueToClone, result);
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (typeof File !== "undefined" && valueToClone instanceof File) {
-		const result = new File([valueToClone], valueToClone.name, { type: valueToClone.type });
-		stack.set(valueToClone, result);
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (typeof Blob !== "undefined" && valueToClone instanceof Blob) {
-		const result = new Blob([valueToClone], { type: valueToClone.type });
-		stack.set(valueToClone, result);
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (valueToClone instanceof Error) {
-		const result = structuredClone(valueToClone);
-		stack.set(valueToClone, result);
-		result.message = valueToClone.message;
-		result.name = valueToClone.name;
-		result.stack = valueToClone.stack;
-		result.cause = valueToClone.cause;
-		result.constructor = valueToClone.constructor;
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (valueToClone instanceof Boolean) {
-		const result = new Boolean(valueToClone.valueOf());
-		stack.set(valueToClone, result);
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (valueToClone instanceof Number) {
-		const result = new Number(valueToClone.valueOf());
-		stack.set(valueToClone, result);
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (valueToClone instanceof String) {
-		const result = new String(valueToClone.valueOf());
-		stack.set(valueToClone, result);
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	if (typeof valueToClone === "object" && isCloneableObject$1(valueToClone)) {
-		const result = Object.create(Object.getPrototypeOf(valueToClone));
-		stack.set(valueToClone, result);
-		copyProperties(result, valueToClone, objectToClone, stack, cloneValue);
-		return result;
-	}
-	return valueToClone;
-}
-function copyProperties(target, source, objectToClone = target, stack, cloneValue) {
-	const keys = [...Object.keys(source), ...getSymbols$2(source)];
-	for (let i = 0; i < keys.length; i++) {
-		const key = keys[i];
-		const descriptor = Object.getOwnPropertyDescriptor(target, key);
-		if (descriptor == null || descriptor.writable) target[key] = cloneDeepWithImpl(source[key], key, objectToClone, stack, cloneValue);
-	}
-}
-function isCloneableObject$1(object) {
-	switch (getTag$2(object)) {
-		case argumentsTag:
-		case arrayTag$4:
-		case arrayBufferTag$5:
-		case dataViewTag$6:
-		case booleanTag:
-		case dateTag$5:
-		case float32ArrayTag:
-		case float64ArrayTag:
-		case int8ArrayTag:
-		case int16ArrayTag:
-		case int32ArrayTag:
-		case mapTag$8:
-		case numberTag$5:
-		case objectTag$6:
-		case regexpTag$5:
-		case setTag$8:
-		case stringTag$5:
-		case symbolTag$5:
-		case uint8ArrayTag:
-		case uint8ClampedArrayTag:
-		case uint16ArrayTag:
-		case uint32ArrayTag: return true;
-		default: return false;
-	}
+function isTypedArray$2(x) {
+	return isTypedArray$3(x);
 }
 
-//#region src/compat/object/cloneDeepWith.ts
+// src/compat/_internal/getSymbols.ts
+function getSymbols$2(object) {
+	return Object.getOwnPropertySymbols(object).filter((symbol) => Object.prototype.propertyIsEnumerable.call(object, symbol));
+}
+
+// src/compat/object/cloneDeepWith.ts
 /**
 * Creates a deep clone of the given object using a customizer function.
 *
@@ -20501,35 +20577,135 @@ function isCloneableObject$1(object) {
 * console.log(clonedArr === arr); // false
 */
 function cloneDeepWith(obj, customizer) {
-	return cloneDeepWith$1(obj, (value, key, object, stack) => {
-		if (typeof obj !== "object") return;
-		if (getTag$2(obj) === "[object Object]" && typeof obj.constructor !== "function") {
-			const result = {};
-			stack.set(obj, result);
-			copyProperties(result, obj, object, stack);
+	return cloneDeepWithImpl(obj, void 0, obj, /* @__PURE__ */ new Map());
+}
+function cloneDeepWithImpl(valueToClone, keyToClone, objectToClone, stack, customizer) {
+	if (isPrimitive(valueToClone)) return valueToClone;
+	if (stack.has(valueToClone)) return stack.get(valueToClone);
+	if (Array.isArray(valueToClone)) {
+		const result = new Array(valueToClone.length);
+		stack.set(valueToClone, result);
+		for (let i = 0; i < valueToClone.length; i++) result[i] = cloneDeepWithImpl(valueToClone[i], i, objectToClone, stack);
+		if (hasOwn(valueToClone, "index")) result.index = valueToClone.index;
+		if (hasOwn(valueToClone, "input")) result.input = valueToClone.input;
+		return result;
+	}
+	if (valueToClone instanceof Date) return new Date(valueToClone.getTime());
+	if (valueToClone instanceof RegExp) {
+		const result = new RegExp(valueToClone.source, valueToClone.flags);
+		result.lastIndex = valueToClone.lastIndex;
+		return result;
+	}
+	if (valueToClone instanceof Map) {
+		const result = /* @__PURE__ */ new Map();
+		stack.set(valueToClone, result);
+		valueToClone.forEach((value, key) => {
+			result.set(key, cloneDeepWithImpl(value, key, objectToClone, stack));
+		});
+		return result;
+	}
+	if (valueToClone instanceof Set) {
+		const result = /* @__PURE__ */ new Set();
+		stack.set(valueToClone, result);
+		valueToClone.forEach((value) => {
+			result.add(cloneDeepWithImpl(value, void 0, objectToClone, stack));
+		});
+		return result;
+	}
+	if (isBuffer$2(valueToClone)) return valueToClone.subarray();
+	if (isTypedArray$2(valueToClone)) {
+		const result = new (Object.getPrototypeOf(valueToClone)).constructor(valueToClone.length);
+		stack.set(valueToClone, result);
+		for (let i = 0; i < valueToClone.length; i++) result[i] = cloneDeepWithImpl(valueToClone[i], i, objectToClone, stack);
+		return result;
+	}
+	if (valueToClone instanceof ArrayBuffer || typeof SharedArrayBuffer !== "undefined" && valueToClone instanceof SharedArrayBuffer) return valueToClone.slice(0);
+	if (valueToClone instanceof DataView) {
+		const result = new DataView(valueToClone.buffer.slice(0), valueToClone.byteOffset, valueToClone.byteLength);
+		stack.set(valueToClone, result);
+		copyProperties(result, valueToClone, objectToClone, stack);
+		return result;
+	}
+	if (typeof File !== "undefined" && valueToClone instanceof File) {
+		const result = new File([valueToClone], valueToClone.name, { type: valueToClone.type });
+		stack.set(valueToClone, result);
+		copyProperties(result, valueToClone, objectToClone, stack);
+		return result;
+	}
+	if (typeof Blob !== "undefined" && valueToClone instanceof Blob) {
+		const result = new Blob([valueToClone], { type: valueToClone.type });
+		stack.set(valueToClone, result);
+		copyProperties(result, valueToClone, objectToClone, stack);
+		return result;
+	}
+	const tag = getTag$2(valueToClone);
+	if (tag === "[object Error]") {
+		if (valueToClone === objectToClone) return {};
+		return valueToClone;
+	}
+	switch (tag) {
+		case numberTag$5:
+		case stringTag$5:
+		case booleanTag: {
+			const result = new valueToClone.constructor(valueToClone.valueOf());
+			stack.set(valueToClone, result);
+			copyProperties(result, valueToClone, objectToClone, stack);
 			return result;
 		}
-		switch (Object.prototype.toString.call(obj)) {
-			case numberTag$5:
-			case stringTag$5:
-			case booleanTag: {
-				const result = new obj.constructor(obj?.valueOf());
-				copyProperties(result, obj);
-				return result;
-			}
-			case argumentsTag: {
-				const result = {};
-				copyProperties(result, obj);
-				result.length = obj.length;
-				result[Symbol.iterator] = obj[Symbol.iterator];
-				return result;
-			}
-			default: return;
+		case argumentsTag: {
+			const result = {};
+			stack.set(valueToClone, result);
+			copyProperties(result, valueToClone, objectToClone, stack);
+			result.length = valueToClone.length;
+			result[Symbol.iterator] = valueToClone[Symbol.iterator];
+			return result;
 		}
-	});
+	}
+	if (typeof valueToClone === "object" && isCloneableObject$1(tag)) {
+		const result = tag === "[object Object]" && typeof valueToClone.constructor !== "function" ? {} : Object.create(Object.getPrototypeOf(valueToClone));
+		stack.set(valueToClone, result);
+		copyProperties(result, valueToClone, objectToClone, stack);
+		return result;
+	}
+	return valueToClone;
+}
+function copyProperties(target, source, objectToClone, stack, customizer) {
+	const keys = [...Object.keys(source), ...getSymbols$2(source)];
+	for (let i = 0; i < keys.length; i++) {
+		const key = keys[i];
+		const descriptor = Object.getOwnPropertyDescriptor(target, key);
+		if (descriptor == null || descriptor.writable) target[key] = cloneDeepWithImpl(source[key], key, objectToClone, stack);
+	}
+}
+function isCloneableObject$1(tag) {
+	switch (tag) {
+		case argumentsTag:
+		case arrayTag$4:
+		case arrayBufferTag$5:
+		case dataViewTag$6:
+		case booleanTag:
+		case dateTag$5:
+		case float32ArrayTag:
+		case float64ArrayTag:
+		case int8ArrayTag:
+		case int16ArrayTag:
+		case int32ArrayTag:
+		case mapTag$8:
+		case numberTag$5:
+		case objectTag$6:
+		case regexpTag$5:
+		case setTag$8:
+		case stringTag$5:
+		case symbolTag$5:
+		case uint8ArrayTag:
+		case uint8ClampedArrayTag:
+		case uint16ArrayTag:
+		case uint32ArrayTag: return true;
+		default: return false;
+	}
 }
 
-//#region src/compat/object/cloneDeep.ts
+// src/compat/object/cloneDeep.ts
 /**
 * Creates a deep clone of the given object.
 *
@@ -20580,7 +20756,7 @@ function cloneDeep$1(obj) {
 	return cloneDeepWith(obj);
 }
 
-//#region src/compat/predicate/isArguments.ts
+// src/compat/predicate/isArguments.ts
 /**
 * Checks if the given value is an arguments object.
 *
@@ -20605,7 +20781,7 @@ function isArguments$2(value) {
 	return value !== null && typeof value === "object" && getTag$2(value) === "[object Arguments]";
 }
 
-//#region src/compat/predicate/isObjectLike.ts
+// src/compat/predicate/isObjectLike.ts
 /**
 * Checks if the given value is object-like.
 *
@@ -20633,7 +20809,7 @@ function isObjectLike$2(value) {
 	return typeof value === "object" && value !== null;
 }
 
-//#region src/compat/predicate/isArrayLikeObject.ts
+// src/compat/predicate/isArrayLikeObject.ts
 /**
 * Checks if the given value is a non-primitive, array-like object.
 *
@@ -20650,33 +20826,13 @@ function isArrayLikeObject$1(value) {
 	return isObjectLike$2(value) && isArrayLike$2(value);
 }
 
-//#region src/compat/predicate/isTypedArray.ts
-/**
-* Checks if a value is a TypedArray.
-* @param x The value to check.
-* @returns Returns true if `x` is a TypedArray, false otherwise.
-*
-* @example
-* const arr = new Uint8Array([1, 2, 3]);
-* isTypedArray(arr); // true
-*
-* const regularArray = [1, 2, 3];
-* isTypedArray(regularArray); // false
-*
-* const buffer = new ArrayBuffer(16);
-* isTypedArray(buffer); // false
-*/
-function isTypedArray$2(x) {
-	return isTypedArray$3(x);
-}
-
-//#region src/compat/_internal/isPrototype.ts
+// src/compat/_internal/isPrototype.ts
 function isPrototype$2(value) {
-	const constructor = value?.constructor;
+	const constructor = value === null || value === void 0 ? void 0 : value.constructor;
 	return value === (typeof constructor === "function" ? constructor.prototype : Object.prototype);
 }
 
-//#region src/compat/function/memoize.ts
+// src/compat/function/memoize.ts
 /**
 * Creates a function that memoizes the result of func. If resolver is provided it determines the cache key for
 * storing the result based on the arguments provided to the memoized function. By default, the first argument
@@ -20686,7 +20842,28 @@ function isPrototype$2(value) {
 * @template T - The type of the original function being memoized
 * @param func The function to have its output memoized.
 * @param [resolver] The function to resolve the cache key.
-* @return {MemoizedFunction<T>} Returns the new memoizing function.
+* @returns Returns the new memoizing function.
+*
+* @example
+* const object = { a: 1, b: 2 };
+* const other = { c: 3, d: 4 };
+*
+* const keys = memoize(Object.keys);
+* keys(object); // => ['a', 'b']
+* keys(other); // => ['c', 'd']
+*
+* object.e = 5;
+* keys(object); // => ['a', 'b']
+*
+* // Modify the result cache.
+* keys.cache.set(object, ['x']);
+* keys(object); // => ['x']
+*
+* // memoize.Cache is the constructor used for the cache. It defaults to Map.
+* const cache = new memoize.Cache();
+* cache.set('a', 1);
+* cache.get('a'); // => 1
+* cache.has('b'); // => false
 */
 function memoize$3(func, resolver) {
 	if (typeof func !== "function" || resolver != null && typeof resolver !== "function") throw new TypeError("Expected a function");
@@ -20703,7 +20880,7 @@ function memoize$3(func, resolver) {
 }
 memoize$3.Cache = Map;
 
-//#region src/compat/object/clone.ts
+// src/compat/object/clone.ts
 /**
 * Creates a shallow clone of the given object.
 *
@@ -20732,13 +20909,13 @@ memoize$3.Cache = Map;
 * console.log(clonedObj); // { a: 1, b: 'es-toolkit', c: [1, 2, 3] }
 * console.log(clonedObj === obj); // false
 */
-function clone$3(obj) {
+function clone$2(obj) {
 	if (isPrimitive(obj)) return obj;
 	const tag = getTag$2(obj);
 	if (!isCloneableObject(obj)) return {};
 	if (isArray$2(obj)) {
 		const result = Array.from(obj);
-		if (obj.length > 0 && typeof obj[0] === "string" && Object.hasOwn(obj, "index")) {
+		if (obj.length > 0 && typeof obj[0] === "string" && hasOwn(obj, "index")) {
 			result.index = obj.index;
 			result.input = obj.input;
 		}
@@ -20833,7 +21010,7 @@ function isCloneableObject(object) {
 	}
 }
 function copyOwnProperties(target, source) {
-	for (const key in source) if (Object.hasOwn(source, key)) target[key] = source[key];
+	for (const key in source) if (hasOwn(source, key)) target[key] = source[key];
 }
 function copySymbolProperties(target, source) {
 	const symbols = Object.getOwnPropertySymbols(source);
@@ -20844,7 +21021,7 @@ function copySymbolProperties(target, source) {
 }
 function cloneStringObjectProperties(target, source) {
 	const stringLength = source.valueOf().length;
-	for (const key in source) if (Object.hasOwn(source, key) && (Number.isNaN(Number(key)) || Number(key) >= stringLength)) target[key] = source[key];
+	for (const key in source) if (hasOwn(source, key) && (Number.isNaN(Number(key)) || Number(key) >= stringLength)) target[key] = source[key];
 }
 function copyPrototype(target, source) {
 	const proto = Object.getPrototypeOf(source);
@@ -20853,36 +21030,17 @@ function copyPrototype(target, source) {
 	}
 }
 
-//#region src/object/clone.ts
+// src/compat/_internal/baseClone.ts
 /**
-* Creates a shallow clone of the given object.
+* A copy of `clone` from `es-toolkit/object` that does not rely on `AggregateError`,
+* which is not available on ES2015 engines, so that `es-toolkit/compat` runs on Node.js 6
+* without changing the main library.
 *
-* @template T - The type of the object.
-* @param obj - The object to clone.
-* @returns A shallow clone of the given object.
-*
-* @example
-* // Clone a primitive value
-* const num = 29;
-* const clonedNum = clone(num);
-* console.log(clonedNum); // 29
-* console.log(clonedNum === num); // true
-*
-* @example
-* // Clone an array
-* const arr = [1, 2, 3];
-* const clonedArr = clone(arr);
-* console.log(clonedArr); // [1, 2, 3]
-* console.log(clonedArr === arr); // false
-*
-* @example
-* // Clone an object
-* const obj = { a: 1, b: 'es-toolkit', c: [1, 2, 3] };
-* const clonedObj = clone(obj);
-* console.log(clonedObj); // { a: 1, b: 'es-toolkit', c: [1, 2, 3] }
-* console.log(clonedObj === obj); // false
+* @template T - The type of the value.
+* @param obj - The value to clone.
+* @returns A shallow clone of the given value.
 */
-function clone$2(obj) {
+function baseClone$1(obj) {
 	if (isPrimitive(obj)) return obj;
 	if (Array.isArray(obj) || isTypedArray$3(obj) || obj instanceof ArrayBuffer || typeof SharedArrayBuffer !== "undefined" && obj instanceof SharedArrayBuffer) return obj.slice(0);
 	const prototype = Object.getPrototypeOf(obj);
@@ -20897,7 +21055,7 @@ function clone$2(obj) {
 	if (obj instanceof DataView) return new Constructor(obj.buffer.slice(0));
 	if (obj instanceof Error) {
 		let newError;
-		if (obj instanceof AggregateError) newError = new Constructor(obj.errors, obj.message, { cause: obj.cause });
+		if (typeof AggregateError !== "undefined" && obj instanceof AggregateError) newError = new Constructor(obj.errors, obj.message, { cause: obj.cause });
 		else newError = new Constructor(obj.message, { cause: obj.cause });
 		newError.stack = obj.stack;
 		Object.assign(newError, obj);
@@ -20907,11 +21065,14 @@ function clone$2(obj) {
 		type: obj.type,
 		lastModified: obj.lastModified
 	});
-	if (typeof obj === "object") return Object.assign(Object.create(prototype), obj);
+	if (typeof obj === "object") {
+		const newObject = Object.create(prototype);
+		return Object.assign(newObject, obj);
+	}
 	return obj;
 }
 
-//#region src/compat/object/mergeWith.ts
+// src/compat/object/mergeWith.ts
 /**
 * Merges the properties of one or more source objects into the target object using a customizer function.
 *
@@ -20971,7 +21132,7 @@ function mergeWith(object, ...otherArgs) {
 function mergeWithDeep(target, source, merge, stack) {
 	if (isPrimitive(target)) target = Object(target);
 	if (source == null || typeof source !== "object") return target;
-	if (stack.has(source)) return clone$2(stack.get(source));
+	if (stack.has(source)) return baseClone$1(stack.get(source));
 	stack.set(source, target);
 	if (Array.isArray(source)) {
 		source = source.slice();
@@ -20983,22 +21144,24 @@ function mergeWithDeep(target, source, merge, stack) {
 		if (isUnsafeProperty(key)) continue;
 		let sourceValue = source[key];
 		let targetValue = target[key];
-		if (isArguments$2(sourceValue)) sourceValue = { ...sourceValue };
-		if (isArguments$2(targetValue)) targetValue = { ...targetValue };
-		if (isBuffer$2(sourceValue)) sourceValue = cloneDeep$1(sourceValue);
-		if (Array.isArray(sourceValue)) if (Array.isArray(targetValue)) {
-			const cloned = [];
-			const targetKeys = Reflect.ownKeys(targetValue);
-			for (let i = 0; i < targetKeys.length; i++) {
-				const targetKey = targetKeys[i];
-				cloned[targetKey] = targetValue[targetKey];
-			}
-			targetValue = cloned;
-		} else if (isArrayLikeObject$1(targetValue)) {
-			const cloned = [];
-			for (let i = 0; i < targetValue.length; i++) cloned[i] = targetValue[i];
-			targetValue = cloned;
-		} else targetValue = [];
+		if (isArguments$2(sourceValue)) sourceValue = Object.assign({}, sourceValue);
+		if (isArguments$2(targetValue)) targetValue = Object.assign({}, targetValue);
+		if (isBuffer$3(sourceValue)) sourceValue = cloneDeep$1(sourceValue);
+		if (Array.isArray(sourceValue)) {
+			if (Array.isArray(targetValue)) {
+				const cloned = [];
+				const targetKeys = Reflect.ownKeys(targetValue);
+				for (let i = 0; i < targetKeys.length; i++) {
+					const targetKey = targetKeys[i];
+					cloned[targetKey] = targetValue[targetKey];
+				}
+				targetValue = cloned;
+			} else if (isArrayLikeObject$1(targetValue)) {
+				const cloned = [];
+				for (let i = 0; i < targetValue.length; i++) cloned[i] = targetValue[i];
+				targetValue = cloned;
+			} else targetValue = [];
+		}
 		const merged = merge(targetValue, sourceValue, key, target, source, stack);
 		if (merged !== void 0) target[key] = merged;
 		else if (Array.isArray(sourceValue)) target[key] = mergeWithDeep(targetValue, sourceValue, merge, stack);
@@ -21010,7 +21173,19 @@ function mergeWithDeep(target, source, merge, stack) {
 	return target;
 }
 
-//#region src/compat/object/merge.ts
+// src/function/noop.ts
+/**
+* A no-operation function that does nothing.
+* This can be used as a placeholder or default function.
+*
+* @example
+* noop(); // Does nothing
+*
+* @returns This function does not return anything.
+*/
+function noop$4() {}
+
+// src/compat/object/merge.ts
 /**
 * Merges the properties of one or more source objects into the target object.
 *
@@ -21052,7 +21227,7 @@ function merge$2(object, ...sources) {
 	return mergeWith(object, ...sources, noop$4);
 }
 
-//#region src/compat/predicate/isEmpty.ts
+// src/compat/predicate/isEmpty.ts
 /**
 * Checks if a given value is empty.
 *
@@ -21082,7 +21257,7 @@ function merge$2(object, ...sources) {
 function isEmpty$2(value) {
 	if (value == null) return true;
 	if (isArrayLike$2(value)) {
-		if (typeof value.splice !== "function" && typeof value !== "string" && !isBuffer$2(value) && !isTypedArray$2(value) && !isArguments$2(value)) return false;
+		if (typeof value.splice !== "function" && typeof value !== "string" && !isBuffer$3(value) && !isTypedArray$2(value) && !isArguments$2(value)) return false;
 		return value.length === 0;
 	}
 	if (typeof value === "object" || typeof value === "function") {
@@ -187039,7 +187214,7 @@ var populateBlockDatabase = /* @__PURE__ */ __name$1((_blockList, parent) => {
       if (block.type === "space") {
         const w = block.width ?? 1;
         for (let j = 0; j < w; j++) {
-          const newBlock = clone$3(block);
+          const newBlock = clone$2(block);
           newBlock.id = newBlock.id + "-" + j;
           blockDatabase.set(newBlock.id, newBlock);
           children.push(newBlock);

@@ -441,7 +441,8 @@ describe('the link commands in the context menu', () => {
     mount(paragraph(schema.nodes.image.create({ src: 'picture.png' }, null, [link])))
     vi.spyOn(MU, 'activeView').mockReturnValue(view)
     const open = vi.spyOn(MU, 'openLinkDialog').mockImplementation(() => true)
-    contextTarget(view, view.dom.querySelector('img'))
+    // ProseMirror puts separator images around an image inside a link, so the first img is not the image.
+    contextTarget(view, view.dom.querySelector('img[src]'))
     expect(view.state.selection instanceof NodeSelection).toBe(true)
     expect(editContextLink()).toBe(true)
     expect(open).toHaveBeenCalledTimes(1)
