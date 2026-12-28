@@ -1,5 +1,5 @@
 // Release version. Edited by scripts/release.sh prepare; do not set these in the Xcode project.
-MARKETING_VERSION = 0.9.15
-CURRENT_PROJECT_VERSION = 20261209
+MARKETING_VERSION = 0.9.16
+CURRENT_PROJECT_VERSION = 20261228
 // YES for a Beta build, set by scripts/release.sh prepare --beta. Empty otherwise.
 MARKUPEDITOR_BETA =
