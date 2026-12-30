@@ -118,6 +118,19 @@ describe('bundle', () => {
         expect(index).not.toContain('20261204')
     })
 
+    it('leaves the Development mark off the front page and keeps it in the record', () => {
+        process.env.FAKE_MARKUP_VERSION = '9.9.9 (1) Development'
+        try {
+            exec()
+        } finally {
+            delete process.env.FAKE_MARKUP_VERSION
+        }
+        const index = fs.readFileSync(path.join(lproj(), 'index.html'), 'utf8')
+        expect(index).toContain('9.9.9 (1)')
+        expect(index).not.toContain('Development')
+        expect(plistValue('MEBookMarkupVersion')).toBe('9.9.9 (1) Development')
+    })
+
     it('appends .N with --revision', () => {
         exec(['--revision', '2'])
         expect(plistValue('CFBundleVersion')).toBe('20261204.2')

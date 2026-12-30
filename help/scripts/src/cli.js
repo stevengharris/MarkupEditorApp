@@ -105,12 +105,16 @@ function buildIndex(hiutil, lproj) {
     }
 }
 
+// The book is made by a Debug build's markup, which calls itself a development build. The book
+// ships in the release built from the same source, so its pages leave that off.
+const shownVersion = version => version.replace(/ Development$/, '')
+
 function build(options, deps) {
     checkPrerequisites(options, deps)
     const now = deps.now()
     const version = `${stamp(now)}${options.revision ? `.${options.revision}` : ''}`
     const markupVer = markupVersion(options.markup)
-    const { files } = buildPages({ sourceDir: options.source, markup: options.markup, appVersion: markupVer })
+    const { files } = buildPages({ sourceDir: options.source, markup: options.markup, appVersion: shownVersion(markupVer) })
     const plist = infoPlist({
         CFBundleDevelopmentRegion: 'en',
         CFBundleIdentifier: options.dev ? `${BOOK_ID}.dev${timestamp(now)}` : BOOK_ID,

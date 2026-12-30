@@ -5,7 +5,7 @@ import fs from 'node:fs'
 const args = process.argv.slice(2)
 if (process.env.FAKE_MARKUP_LOG) fs.appendFileSync(process.env.FAKE_MARKUP_LOG, JSON.stringify(args) + '\n')
 if (process.env.FAKE_MARKUP_CWD_LOG) fs.appendFileSync(process.env.FAKE_MARKUP_CWD_LOG, fs.realpathSync(process.cwd()) + '\n')
-if (args[0] === '--version') { console.log('9.9.9 (1) — Test'); process.exit(0) }
+if (args[0] === '--version') { console.log(process.env.FAKE_MARKUP_VERSION || '9.9.9 (1) — Test'); process.exit(0) }
 if (process.env.FAKE_MARKUP_EXPIRED) {
     process.stderr.write('The MarkupEditor evaluation has expired; export is unavailable.\n')
     process.exit(1)
