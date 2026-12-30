@@ -26,6 +26,7 @@ beforeEach(() => {
     write('help/book/template/style.css', 'body {}')
     write('help/book/template/sidebar.js', '//')
     write('help/book/template/logo.svg', 'svg')
+    write('help/book/content/index.md', '---\ntitle: Start\norder: 1\n---\n# Start\n')
     write('help/book/content/guide/_section.md', '---\ntitle: Guide\norder: 1\n---\n')
     write('help/book/content/guide/a.md', '---\ntitle: A\norder: 1\n---\n# A\n\ntext\n')
     write('help/scripts/src/x.js', 'code')
@@ -160,6 +161,7 @@ describe('source hash', () => {
         const files = {
             'help/book/content/guide/_section.md': fs.readFileSync(path.join(repo, 'help/book/content/guide/_section.md')),
             'help/book/content/guide/a.md': fs.readFileSync(path.join(repo, 'help/book/content/guide/a.md')),
+            'help/book/content/index.md': fs.readFileSync(path.join(repo, 'help/book/content/index.md')),
             'help/book/template/logo.svg': fs.readFileSync(path.join(repo, 'help/book/template/logo.svg')),
             'help/book/template/page.html': fs.readFileSync(path.join(repo, 'help/book/template/page.html')),
             'help/book/template/sidebar.js': fs.readFileSync(path.join(repo, 'help/book/template/sidebar.js')),

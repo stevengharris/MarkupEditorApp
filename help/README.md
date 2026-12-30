@@ -61,7 +61,8 @@ For MarkupEditor, the content is held in `help/book`. The layout generally follo
 ```
 help/book/
   content/
-    page.md             a top-level page
+    index.md            the page Help opens (required); it leads the sidebar
+    page.md             another top-level page
     assets/             assets, like images, shared by several pages
     section-name/
       _section.md       the section's title and order, front matter only

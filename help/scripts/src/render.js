@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { BookError, PrerequisiteError } from './errors.js'
 import { collectPages } from './pages.js'
-import { BOOK_NAME, PAGES, ENTRY_PAGE } from './book.js'
+import { BOOK_NAME, PAGES } from './book.js'
 import { headingSlugs } from './slugs.js'
 
 const EXTERNAL = /^([a-z][a-z0-9+.-]*:|\/\/)/i
@@ -118,13 +118,6 @@ function checkMetaTags(files) {
 
 const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (m, key) => values[key] ?? m)
 
-function entryContent(toc) {
-    const link = p => `<li><a href="${p.href.slice(PAGES.length)}">${p.title}</a></li>`
-    const sections = toc.sections.map(s => `<h2>${s.title}</h2>\n<ul>\n${s.pages.map(link).join('\n')}\n</ul>`)
-    const top = toc.pages.length ? [`<ul>\n${toc.pages.map(link).join('\n')}\n</ul>`] : []
-    return [...top, ...sections].join('\n') + '\n'
-}
-
 // Help finds a page by its anchor, so two pages with one anchor would make one unreachable.
 function checkAnchorsUnique(pages) {
     const seen = new Map()
@@ -137,12 +130,18 @@ function checkAnchorsUnique(pages) {
 }
 
 // Converts every page and returns the bundle's en.lproj files in memory, keyed by relative path:
-// pages, images, sidebar data (toc.js), the stylesheet and sidebar script, and index.html.
+// pages (content/index.md is the entry page), images, sidebar data (toc.js), and the stylesheet and sidebar script.
 // Nothing is written to disk; `appVersion` fills {{appVersion}} in every page's template.
 export function buildPages({ sourceDir, markup, appVersion }) {
     const { pages: topPages, sections } = collectPages(sourceDir)
     const contentDir = path.join(sourceDir, 'content')
     const template = fs.readFileSync(path.join(sourceDir, 'template', 'page.html'), 'utf8')
+
+    // content/index.md is the page Help opens, so it leads the list whatever its order.
+    const index = topPages.find(p => htmlOf(p.path) === 'index.html')
+    if (!index) throw new BookError('content/index.md', 0, 'content/index.md is missing: it is the page Help opens')
+    topPages.splice(topPages.indexOf(index), 1)
+    topPages.unshift(index)
 
     const all = [...topPages, ...sections.flatMap(s => s.pages)]
     const byHtml = new Map()
@@ -168,7 +167,6 @@ export function buildPages({ sourceDir, markup, appVersion }) {
         pages: topPages.map(entry),
         sections: sections.map(s => ({ title: s.title, pages: s.pages.map(entry) })),
     }
-    files.set(ENTRY_PAGE, fill(template, { title: BOOK_NAME, root: rootOf('index.html'), appVersion, content: entryContent(toc) }))
     checkMetaTags(files)
     files.set('toc.js', `window.helpToc = ${JSON.stringify(toc)};\n`)
     files.set('img/logo.svg', fs.readFileSync(path.join(sourceDir, 'template', 'logo.svg')))

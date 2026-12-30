@@ -19,6 +19,7 @@ beforeEach(() => {
     write('template/logo.svg', 'svg')
     write('content/guide/_section.md', '---\ntitle: Guide\norder: 2\n---\n')
     write('content/other/_section.md', '---\ntitle: Other\norder: 10\n---\n')
+    write('content/index.md', '---\ntitle: Start\norder: 1\n---\n# Start\n')
 })
 
 afterEach(() => {
@@ -43,9 +44,9 @@ describe('buildPages: conversion', () => {
         write('content/guide/a.md', page('A', 1, '# A'))
         build()
         const calls = fs.readFileSync(log, 'utf8').trim().split('\n').map(l => JSON.parse(l))
-        expect(calls).toHaveLength(1)
+        expect(calls).toHaveLength(2)
         expect(calls[0].slice(0, 7)).toEqual(['export', '--format', 'html', '--images', 'link', '--output', '-'])
-        expect(calls[0][7]).toBe(path.join(root, 'content/guide/a.md'))
+        expect(calls.map(c => c[7])).toEqual(['content/index.md', 'content/guide/a.md'].map(p => path.join(root, p)))
     })
 
     it('runs markup in a directory outside the source and the repository, so its output files are not hashed', () => {
@@ -247,13 +248,20 @@ describe('buildPages: template, sidebar and entry page', () => {
         expect(out).toContain('<h1 id="a">A</h1>')
     })
 
-    it('gives the entry page links and assets relative to the bundle top', () => {
+    it('makes content/index.md the entry page', () => {
         write('content/guide/a.md', page('A', 1, '# A'))
-        write('content/top.md', page('Top', 1, '# Top'))
+        write('content/index.md', page('Start', 1, '# Start here\n\n[a](guide/a.md)'))
         const out = html(build().files, 'index.html')
+        expect(out).toContain('<title>Start</title>')
+        expect(out).toContain('>Start here</h1>')
         expect(out).toContain('href="guide/a.html"')
-        expect(out).toContain('href="top.html"')
         expect(out).toContain('href="css/style.css"')
+    })
+
+    it('stops without content/index.md', () => {
+        fs.rmSync(path.join(root, 'content/index.md'))
+        write('content/guide/a.md', page('A', 1, '# A'))
+        expect(() => build()).toThrow(/content\/index\.md/)
     })
 
     it('carries AppleTitle and never a robots meta tag', () => {
@@ -269,9 +277,10 @@ describe('buildPages: template, sidebar and entry page', () => {
         write('content/guide/a.md', page('Ten', 10, '# A'))
         write('content/guide/b.md', page('Two', 2, '# B'))
         write('content/other/c.md', page('C', 1, '# C'))
-        write('content/top.md', page('Top', 1, '# Top'))
+        write('content/top.md', page('Top', 0, '# Top'))
         const { toc, files } = build()
-        expect(toc.pages.map(p => p.title)).toEqual(['Top'])
+        // The entry page leads, whatever its order.
+        expect(toc.pages.map(p => p.title)).toEqual(['Start', 'Top'])
         expect(toc.sections.map(s => s.title)).toEqual(['Guide', 'Other'])
         expect(toc.sections[0].pages).toEqual([
             { title: 'Two', href: 'guide/b.html' },

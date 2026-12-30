@@ -8,9 +8,8 @@ const script = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.
 
 const BOOK = 'file:///Help/en.lproj/'
 const toc = {
-    pages: [],
+    pages: [{ title: 'Getting Started', href: 'index.html' }],
     sections: [
-        { title: 'Welcome', pages: [{ title: 'Welcome', href: 'welcome/welcome.html' }] },
         { title: 'Editing', pages: [
             { title: 'Overview', href: 'editing/overview.html' },
             { title: 'Tables', href: 'editing/tables.html' },
@@ -51,6 +50,7 @@ function open(page, { scrollY = 0, height = 500, contentHeight = 500, contentWid
         return went.at(-1)
     }
     press.marked = () => made.filter(node => node.attributes['aria-current'] === 'page').map(node => node.textContent)
+    press.links = () => made.filter(node => node.href).length
     return press
 }
 
@@ -60,20 +60,21 @@ describe('sidebar selection', () => {
         expect(open('editing/overview.html#setup').marked()).toEqual(['Overview'])
     })
 
-    it('marks nothing on the entry page, which is not in the sidebar', () => {
-        expect(open('index.html').marked()).toEqual([])
+    it('marks the entry page, which leads the list', () => {
+        expect(open('index.html').marked()).toEqual(['Getting Started'])
+        expect(open('index.html').links()).toBe(3)
     })
 })
 
 describe('page keys', () => {
     it('moves to the next and previous page with the arrow keys, across sections', () => {
         expect(open('editing/overview.html')('ArrowRight')).toBe('editing/tables.html')
-        expect(open('editing/overview.html')('ArrowLeft')).toBe('welcome/welcome.html')
+        expect(open('editing/overview.html')('ArrowLeft')).toBe('index.html')
     })
 
     it('treats the entry page as the first page', () => {
-        expect(open('index.html')('ArrowRight')).toBe('welcome/welcome.html')
-        expect(open('welcome/welcome.html')('ArrowLeft')).toBe('index.html')
+        expect(open('index.html')('ArrowRight')).toBe('editing/overview.html')
+        expect(open('editing/overview.html')('ArrowLeft')).toBe('index.html')
         expect(open('index.html')('ArrowLeft')).toBeUndefined()
     })
 
@@ -86,7 +87,7 @@ describe('page keys', () => {
         expect(open('editing/overview.html', long)('PageDown')).toBeUndefined()
         expect(open('editing/overview.html', { ...long, scrollY: 1500 })('PageDown')).toBe('editing/tables.html')
         expect(open('editing/overview.html', { ...long, scrollY: 1500 })('PageUp')).toBeUndefined()
-        expect(open('editing/overview.html', long)('PageUp')).toBe('welcome/welcome.html')
+        expect(open('editing/overview.html', long)('PageUp')).toBe('index.html')
     })
 
     it('does not turn pages while a key is held down', () => {
